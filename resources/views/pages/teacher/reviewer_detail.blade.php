@@ -37,7 +37,7 @@
                 </dl>
 
                 @if (optional($proposal->reviews->last())->acc == 1)
-                  <a type="button" class="btn btn-danger" href="{{ route('teacher.proposal.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf"></i> Proposal ACC</a>
+                  <a type="button" class="btn btn-danger" href="{{ route('teacher.proposal.download', ['id' => $proposal->id]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Proposal ACC</a>
                   @if (optional($reviewer)->user_id == auth()->user()->id)
                     <button type="button" class="btn btn-info btn-form"><i class="fas fa-file-word"></i> Form Penilaian</button>
                     <button type="button" class="btn btn-info btn-berita"><i class="fas fa-file-word"></i> Berita Acara</button>

@@ -62,7 +62,7 @@
                     <i class="fas fa-check"></i>
                     <div><b>Proposal sudah ACC</b><p>Unduh dan cetak, lalu kumpulkan ke Bidang Kemahasiswaan.</p></div>
                   </div>
-                  <a class="btn btn-primary btn-block" href="{{ route('proposal.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf mr-1"></i> Download Proposal ACC</a>
+                  <a class="btn btn-primary btn-block" href="{{ route('proposal.download', ['id' => $proposal->id]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-1"></i> Download Proposal ACC</a>
                 @elseif ($lastFromTeacher)
                   <div class="callout closed shadow-none mb-3 p-0 border-0">
                     <i class="fas fa-exclamation"></i>

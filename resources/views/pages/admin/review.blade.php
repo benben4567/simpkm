@@ -35,7 +35,7 @@
               </dl>
 
               @if ($proposal->reviews->last()->acc == 1)
-                <a type="button" class="btn btn-danger" href="{{ route('usulan.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
+                <a type="button" class="btn btn-danger" href="{{ route('usulan.download', ['id' => $proposal->id]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
               @else
                 @if (!auth()->user()->getRoleNames()->first() == 'admin' )
                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload"></i> Hasil Review</button>
