@@ -91,9 +91,9 @@ class ProposalController extends Controller
     public function store(Request $request)
     {
         $this->validate($request, [
-            'tahun' => 'required',
-            'skema' => 'required',
-            'dosen' => 'required',
+            'tahun' => 'required|exists:periods,tahun',
+            'skema' => ['required', \Illuminate\Validation\Rule::exists('ref_skema', 'nama')->where('is_aktif', true)],
+            'dosen' => 'required|exists:teachers,id',
             'judul' => 'required',
             'file' => 'required|mimes:pdf|max:2048'
         ]);

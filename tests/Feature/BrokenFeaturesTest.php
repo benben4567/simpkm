@@ -130,6 +130,24 @@ class BrokenFeaturesTest extends TestCase
         $this->actingAs($dosen)->get('/teacher/usulan?periode=999')->assertOk();
     }
 
+    public function test_skema_tidak_bisa_dipakai_untuk_path_traversal()
+    {
+        $period = Period::create(['tahun' => 2026, 'status' => 'aktif', 'pendaftaran' => 'buka']);
+        $p = Proposal::create(['period_id' => $period->id, 'skema' => '../../config/app', 'judul' => 'X', 'status' => 'proses']);
+        $ketua = $this->student('1001');
+        $p->students()->attach($ketua->student->id, ['jabatan' => 'Ketua']);
+
+        $res = $this->actingAs($ketua)->from('/student/usulan')->get('/student/usulan/download/form?id=' . $p->id);
+        $res->assertRedirect('/student/usulan')->assertSessionHas('error', 'Skema usulan tidak valid.');
+
+        // pengajuan dengan skema di luar ref_skema ditolak
+        \Illuminate\Support\Facades\DB::table('ref_skema')->insert(['nama' => 'PKM-K', 'kepanjangan' => 'Kewirausahaan', 'is_aktif' => 1]);
+        $this->actingAs($ketua)->post('/student/usulan/store', [
+            'tahun' => 2026, 'skema' => '../../x', 'dosen' => 'x', 'judul' => 'X',
+            'file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('a.pdf', '%PDF'),
+        ])->assertSessionHasErrors(['skema', 'dosen']);
+    }
+
     public function test_backup_download_hanya_nama_file()
     {
         $this->actingAs($this->admin)->get('/admin/monitoring/database/download/..%2F..%2F.env')->assertNotFound();

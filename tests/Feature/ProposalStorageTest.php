@@ -122,8 +122,11 @@ class ProposalStorageTest extends TestCase
         $tempDir = storage_path('app/temp_proposal');
         $before = is_dir($tempDir) ? scandir($tempDir) : [];
 
+        \Illuminate\Support\Facades\DB::table('ref_skema')->insert(['nama' => 'PKM-K', 'kepanjangan' => 'Kewirausahaan', 'is_aktif' => 1]);
+        $dosen = $this->dosen->teacher()->create(['nidn' => 'd1', 'nama' => 'Dosen', 'major_id' => $this->ketua->student->major_id]);
+
         $this->actingAs($this->ketua)->post('/student/usulan/store', [
-            'tahun' => 2026, 'skema' => 'PKM-K', 'dosen' => 'x', 'judul' => 'Gagal', 'file' => $this->pdf(),
+            'tahun' => 2026, 'skema' => 'PKM-K', 'dosen' => $dosen->id, 'judul' => 'Gagal', 'file' => $this->pdf(),
         ])->assertSessionHas('error', function ($msg) {
             return strpos($msg, 'Failed') === false; // detail teknis tidak ditampilkan ke pengguna
         });

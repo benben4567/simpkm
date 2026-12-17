@@ -52,6 +52,12 @@ class ProposalDocument
 
     private static function render($template, array $data, $prefix)
     {
+        // skema berasal dari input pengguna: hanya nama file sederhana di public/template.
+        if (!preg_match('#^template/[A-Za-z0-9-]+\.rtf$#', $template)) {
+            return back()->with('error', 'Skema usulan tidak valid.');
+        }
+        $prefix = preg_replace('/[^A-Za-z0-9_-]/', '', $prefix);
+
         $path = public_path($template);
         if (!is_file($path)) {
             // Skema baru (mis. PKM-RE, PKM-GFT) belum punya template Form Penilaian.
