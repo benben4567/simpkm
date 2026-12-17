@@ -181,6 +181,11 @@
     <!-- Page Specific JS File -->
     <script>
         $(document).ready(function () {
+            {{-- Pesan error redirect (mis. file/template tidak tersedia). Halaman daftar usulan mahasiswa menampilkannya sendiri. --}}
+            @if (session('error') && !request()->routeIs('proposal.index'))
+                Swal.fire('Oops!', @json(session('error')), 'error');
+            @endif
+
             @if (session('must_change_password'))
                 // wajib ganti password default: modal tidak bisa ditutup
                 $("#modal-password").modal({ backdrop: 'static', keyboard: false, show: true });

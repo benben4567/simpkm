@@ -81,9 +81,10 @@ $(function () {
           )
         }
       },
-      error: function(xhr, ajaxOptions, thrownError) {
+      error: function(xhr) {
         $.LoadingOverlay('hide')
-        console.log(xhr.responseText)
+        var errors = xhr.responseJSON && xhr.responseJSON.errors;
+        Swal.fire('Oops!', errors ? Object.values(errors).flat().join(' ') : 'Terjadi kesalahan server.', 'error')
       }
     });
   });

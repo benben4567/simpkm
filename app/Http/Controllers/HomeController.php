@@ -30,10 +30,10 @@ class HomeController extends Controller
         $role = Auth::user()->getRoleNames()->first(); // null bila user tanpa role -> 403 di bawah
 
         if ($role == 'admin') {
-            $proposal = Proposal::all()->count();
+            $proposal = Proposal::count();
             $lolos = Proposal::lolos()->count();
-            $major = Major::all()->count();
-            $student = Student::all()->count();
+            $major = Major::count();
+            $student = Student::count();
             $periods = Period::all();
             $periodeAktif = Period::where('status', 'aktif')->first();
             return view('pages.admin.index', compact('proposal', 'lolos', 'major', 'student', 'periods', 'periodeAktif'));
@@ -113,7 +113,7 @@ class HomeController extends Controller
             $user->password = Hash::make($request->password);
             $user->save();
             $request->session()->forget('must_change_password');
-            return ResponseFormatter::success($user, 'Password berhasil diubah.');
+            return ResponseFormatter::success(null, 'Password berhasil diubah.');
         } catch (\Exception $e) {
             Log::error("Change Password: {$e->getMessage()}");
             return ResponseFormatter::error(null, 'Password gagal diubah. Terjadi kesalahan Server.', 500);

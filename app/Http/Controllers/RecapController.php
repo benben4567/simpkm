@@ -18,6 +18,7 @@ class RecapController extends Controller
   public function download(Request $request)
   {
 
+    $request->validate(['periode' => 'required|exists:periods,id']);
     $id = $request->input('periode');
     $periode = Period::find($id);
     $name = "Rekap_" . $periode->tahun . "-" . Str::random(5) . ".xlsx";

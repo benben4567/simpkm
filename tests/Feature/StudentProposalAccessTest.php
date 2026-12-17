@@ -122,6 +122,17 @@ class StudentProposalAccessTest extends TestCase
         $this->assertSame(2, $this->memberCount());
     }
 
+    public function test_hapus_dengan_id_array_tidak_menghapus_proposal_orang_lain()
+    {
+        $milikOrang = Proposal::create(['period_id' => $this->period->id, 'skema' => 'PKM-K', 'judul' => 'Orang', 'status' => 'kompilasi']);
+        $milikOrang->students()->attach($this->orang->student->id, ['jabatan' => 'Ketua']);
+
+        $this->actingAs($this->ketua)->delete('/student/usulan/delete', ['id' => [$this->proposal->id, $milikOrang->id]])->assertNotFound();
+
+        $this->assertNotNull($milikOrang->fresh());
+        $this->assertNotNull($this->proposal->fresh());
+    }
+
     public function test_review_memakai_periode_milik_proposal()
     {
         $this->actingAs($this->anggota)->get('/student/usulan/review/' . $this->proposal->id)

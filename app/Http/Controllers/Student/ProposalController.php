@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\UploadProposal;
 use App\Jobs\UploadReview;
 use App\Models\RefSkema;
+use App\Services\ProposalDocument;
 use Illuminate\Http\Request;
 use App\Models\Period;
 use App\Models\Teacher;
@@ -32,6 +33,10 @@ class ProposalController extends Controller
      */
     private function ownProposal($id, $ketuaOnly = false)
     {
+        // Hanya satu ID (string). Array (id[]=...) akan membuat whereKey memakai whereIn.
+        if (!is_string($id) || $id === '') {
+            return null;
+        }
         $studentId = optional(Auth::user()->student)->id;
 
         return Proposal::whereKey($id)
@@ -49,37 +54,19 @@ class ProposalController extends Controller
     public function index(Request $request)
     {
         $periods = Period::all()->sortByDesc('tahun');
-        $now = collect($periods->first());
-        $now->put('hash', Crypt::encryptString($now['id']));
+        $periode = $request->input('periode');
 
-        if ($now) {
-            if ($request->input('periode')) {
-                $periode = $request->input('periode');
+        // Periode dipilih lewat ?periode=; tidak valid/kosong -> periode terbaru; belum ada periode -> null.
+        $selected = ($periode ? $periods->firstWhere('id', (int) $periode) : null) ?? $periods->first();
+        $now = $selected ? collect($selected)->put('hash', Crypt::encryptString($selected->id)) : null;
 
-                $now = Period::where('id', $periode)->first();
-                $now = collect($now);
-                $now->put('hash', Crypt::encryptString($now['id']));
-
-                $student = Student::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now['id']);
-                    }
-                ])->whereId(Auth::user()->student->id)->first();
-
-                return view('pages.student.proposal', compact('student', 'periods', 'now', 'periode'));
-            } else {
-                $student = Student::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now['id']);
-                    }
-                ])->whereId(Auth::user()->student->id)->first();
+        $student = Student::with([
+            'proposals' => function ($q) use ($selected) {
+                $q->where('period_id', optional($selected)->id);
             }
-        } else {
-            $student = Student::whereId(Auth::user()->student->id)->first();
-        }
+        ])->whereId(Auth::user()->student->id)->first();
 
-
-        return view('pages.student.proposal', compact('student', 'periods', 'now'));
+        return view('pages.student.proposal', compact('student', 'periods', 'now', 'periode'));
     }
 
     public function show($id)
@@ -157,7 +144,7 @@ class ProposalController extends Controller
             return redirect()->route('proposal.index')->with('success', 'Data berhasil disimpan');
         } catch (\Exception $e) {
             Log::error('ProposalController@store Error: ' . $e->getMessage());
-            return redirect()->route('proposal.index')->with('error', 'Data gagal disimpan: ' . $e->getMessage());
+            return redirect()->route('proposal.index')->with('error', 'Data gagal disimpan. Silahkan coba lagi; jika berulang, hubungi admin.');
         }
     }
 
@@ -345,42 +332,12 @@ class ProposalController extends Controller
 
     public function download(Request $request)
     {
-        $proposal = $this->ownProposal($request->id) ?? abort(404);
-        $skema = $proposal->skema;
-
-        $data = array(
-            '[KETUA]' => $proposal->ketua->first()->nama,
-            '[NIM]' => $proposal->ketua->first()->nim,
-            '[PRODI]' => $proposal->ketua->first()->major->full_name,
-            '[EMAIL]' => $proposal->ketua->first()->user->email,
-            '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-            '[JUDUL]' => $proposal->judul,
-            '[REVIEWER1]' => $proposal->reviewer1->first()->nama,
-            '[REVIEWER2]' => $proposal->reviewer2->first()->nama
-        );
-
-        $this->exportForm($data, $skema);
+        return ProposalDocument::form($this->ownProposal($request->id) ?? abort(404));
     }
 
     public function download2(Request $request)
     {
-        $proposal = $this->ownProposal($request->id) ?? abort(404);
-        $periode = $proposal->period->tahun;
-        $skema = $proposal->skema;
-
-        $data = array(
-            '[PEMBUKAAN]' => $proposal->period->tahun,
-            '[PENDANAAN]' => $periode + 1,
-            '[KETUA]' => $proposal->ketua->first()->nama,
-            '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-            '[JUDUL]' => $proposal->judul,
-            '[SKEMA]' => $proposal->skema,
-            '[REVIEWER1]' => $proposal->reviewer1->first()->nama,
-            '[REVIEWER2]' => $proposal->reviewer2->first()->nama,
-            '[NIDNREVIEWER1]' => $proposal->reviewer1->first()->nidn,
-        );
-
-        $this->exportBerita($data, $skema);
+        return ProposalDocument::berita($this->ownProposal($request->id) ?? abort(404));
     }
 
     public function downloadProposal(Request $request)
@@ -394,32 +351,6 @@ class ProposalController extends Controller
 
     }
 
-    public function exportBerita($data, $skema)
-    {
-        if ($skema == 'PKM-GFK') {
-            $file = asset('template/BA-GFK.rtf');
-        } elseif ($skema == 'PKM-AI' || $skema == 'PKM-GT') {
-            $file = asset('template/BA-GT-AI.rtf');
-        } else {
-            $file = asset('template/BA-5Bidang.rtf');
-        }
-
-        $rand = uniqid();
-        $nama_file = 'BA_' . $skema . '_' . $rand . '.doc';
-
-        return \WordTemplate::export($file, $data, $nama_file);
-    }
-
-    public function exportForm($data, $skema)
-    {
-        $file = asset('template/' . $skema . '.rtf');
-
-        $rand = uniqid();
-        $nama_file = 'FORM_' . $skema . '_' . $rand . '.doc';
-
-        return \WordTemplate::export($file, $data, $nama_file);
-    }
-
     public function destroy(Request $request)
     {
         $proposal = $this->ownProposal($request->input('id'), true) ?? abort(404);
@@ -429,10 +360,9 @@ class ProposalController extends Controller
 
         CloudStorage::deleteProposalFiles($proposal);
 
-        // delete in pivot table
-        $pivot = DB::table('proposal_student')->where('proposal_id', $request->input('id'))->delete();
-        // delete proposal
-        $proposal = Proposal::destroy($request->input('id'));
+        // Pakai model yang sudah lolos otorisasi, bukan input mentah.
+        DB::table('proposal_student')->where('proposal_id', $proposal->id)->delete();
+        $proposal->delete();
 
         return redirect()->back();
     }

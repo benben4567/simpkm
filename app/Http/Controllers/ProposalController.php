@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Period;
 use App\Models\Review;
+use App\Services\ProposalDocument;
 use App\Jobs\UploadReview;
 use App\Helpers\CloudStorage;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,9 @@ class ProposalController extends Controller
   public function show(Request $request, AdminProposalService $adminProposalService, $id)
   {
     $proposal = $adminProposalService->show($id);
+    if (!$proposal) {
+      return response()->json(['success' => false, 'msg' => 'Data not found.'], 404);
+    }
 
     $ketua = $proposal->ketua->first();
     $pembimbing = $proposal->pembimbing->first();
@@ -75,8 +79,10 @@ class ProposalController extends Controller
   public function update(Request $request, AdminProposalService $adminProposalService)
   {
     $this->validate($request, [
-      'pembimbing' => 'required|different:reviewer',
-      'reviewer' => 'required|different:pembimbing',
+      'id' => 'required|exists:proposals,id',
+      'status' => 'required|in:kompilasi,proses,selesai',
+      'pembimbing' => 'required|exists:teachers,id|different:reviewer',
+      'reviewer' => 'required|exists:teachers,id|different:pembimbing',
     ]);
 
     $update = $adminProposalService->update($request->all());
@@ -154,8 +160,8 @@ class ProposalController extends Controller
   public function nilai(Request $request)
   {
     $this->validate($request, [
-      'id-proposal' => 'required',
-      'nilai' => 'required|numeric',
+      'id-proposal' => 'required|exists:proposals,id',
+      'nilai' => 'required|numeric|min:0|max:100',
     ]);
 
     $proposal = Proposal::where('id', $request->input('id-proposal'));
@@ -179,22 +185,6 @@ class ProposalController extends Controller
         'data' => null
       ], 500);
     }
-  }
-
-  public function print($tahun)
-  {
-    $proposals = DB::table('periods')
-      ->join('proposals', 'periods.id', '=', 'proposals.period_id')
-      ->select('periods.id as period_id', 'periods.tahun', 'proposals.id', 'proposals.skema', 'proposals.judul', 'proposals.status', 'proposals.nilai1', 'proposals.nilai2')
-      ->where('periods.tahun', '=', $tahun)
-      ->get();
-
-    // $proposals = Periods
-
-    return response()->json([
-      'success' => true,
-      'data' => $proposals
-    ], 200);
   }
 
   public function destroy(Request $request, AdminProposalService $adminProposalService)
@@ -222,68 +212,12 @@ class ProposalController extends Controller
 
   public function downloadForm(Request $request)
   {
-    $id = $request->id;
-
-    $proposal = Proposal::whereId($id)->first();
-    $skema = $proposal->skema;
-
-    $data = array(
-      '[KETUA]' => $proposal->ketua->first()->nama,
-      '[NIM]' => $proposal->ketua->first()->nim,
-      '[PRODI]' => $proposal->ketua->first()->major->full_name,
-      '[EMAIL]' => $proposal->ketua->first()->user->email,
-      '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-      '[JUDUL]' => $proposal->judul,
-      '[REVIEWER]' => $proposal->reviewer->first()->nama,
-    );
-
-    $this->exportForm($data, $skema);
+    return ProposalDocument::form(Proposal::findOrFail($request->id));
   }
 
   public function downloadBerita(Request $request)
   {
-    $id = $request->id;
-    $proposal = Proposal::whereId($id)->first();
-    $periode = $proposal->period->tahun;
-    $skema = $proposal->skema;
-
-    $data = array(
-      '[PEMBUKAAN]' => $proposal->period->tahun,
-      '[PENDANAAN]' => $periode + 1,
-      '[KETUA]' => $proposal->ketua->first()->nama,
-      '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-      '[JUDUL]' => $proposal->judul,
-      '[SKEMA]' => $proposal->skema,
-      '[REVIEWER]' => $proposal->reviewer->first()->nama,
-      '[NIDNREVIEWER]' => $proposal->reviewer->first()->nidn,
-    );
-
-    $this->exportBerita($data, $skema);
+    return ProposalDocument::berita(Proposal::findOrFail($request->id));
   }
 
-  public function exportBerita($data, $skema)
-  {
-    if ($skema == 'PKM-GFK') {
-      $file = asset('template/BA-GFK.rtf');
-    } elseif ($skema == 'PKM-AI' || $skema == 'PKM-GT') {
-      $file = asset('template/BA-GT-AI.rtf');
-    } else {
-      $file = asset('template/BA-5Bidang.rtf');
-    }
-
-    $rand = uniqid();
-    $nama_file = 'BA_' . $rand . '.doc';
-
-    return \WordTemplate::export($file, $data, $nama_file);
-  }
-
-  public function exportForm($data, $skema)
-  {
-    $file = asset('template/' . $skema . '.rtf');
-
-    $rand = uniqid();
-    $nama_file = 'FORM_' . $skema . '_' . $rand . '.doc';
-
-    return \WordTemplate::export($file, $data, $nama_file);
-  }
 }

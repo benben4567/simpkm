@@ -81,19 +81,23 @@ Data lokal (salinan production): **381 dari 510 akun** masih berpassword = usern
 - [x] Test: `tests/Feature/AdminAccountTest.php`
 - [ ] Production: `php artisan migrate` (enkripsi password_sim) — **belum dijalankan di database lokal**
 
-## Tahap 4 — Fitur rusak & data salah
+## Tahap 4 — Fitur rusak & data salah ✅ 2026-12-17
 
-- [ ] `/admin/usulan/print/{tahun}`: kolom `nilai1`/`nilai2` tidak ada → selalu 500
-- [ ] `ProposalsExport`: kolom prodi pakai `jenjang`/`nama`; aman bila ketua/pembimbing/reviewer kosong; eager-load `major`
-- [ ] Import user (`UserController@import`, `Imports/*`): isi `username`, `assignRole`, transaction; file Excel jangan disimpan di disk publik
-- [ ] `PeriodService`: jangan update `pendaftaran` saat gagal aktivasi; validasi `buka`/`tutup`
-- [ ] `AdminProposalService@update`: validasi nilai `status`
-- [ ] `Student\ProposalController@index`: error 500 bila belum ada periode sama sekali (`$now['id']` dari koleksi kosong)
-- [ ] Null-safety (500 → 404/pesan jelas) di ketiga `ProposalController`, `AdminProposalService`, `UserService`, `UserController`, `RecapController`, `reviewer_detail.blade.php`
-- [ ] Jangan kirim pesan exception ke client (`UserController`, `HomeController`)
-- [ ] `HomeController`: `::all()->count()` → `::count()`
-- [ ] `BackupController@download`: `basename($fileName)`
-- [ ] Template dokumen pakai `public_path()` bukan `asset()` (WordTemplate fetch HTTP tanpa verifikasi SSL)
+- [x] `/admin/usulan/print/{tahun}` (selalu 500, tidak dipakai di UI): route & method dihapus
+- [x] Form Penilaian & Berita Acara: satu `App\Services\ProposalDocument` untuk admin/dosen/mahasiswa (sebelumnya 3 salinan berbeda; versi mahasiswa SELALU 500 karena relasi `reviewer1/reviewer2` tidak ada). Template dibaca dari disk (bukan fetch HTTP tanpa SSL), nilai di-escape untuk RTF, data kosong jadi '-'
+- [x] `ProposalsExport`: prodi dari `jenjang`/`nama`, tidak gagal bila ketua/pembimbing/reviewer kosong, eager-load `students.major`; rekap validasi periode
+- [x] Import user — sudah di Tahap 3
+- [x] `PeriodService`: gagal aktivasi (periode lain aktif) tidak lagi mengubah `pendaftaran`; validasi `status`/`pendaftaran`; JS periode menampilkan pesan error
+- [x] Admin update usulan: validasi `status` (kompilasi/proses/selesai), pembimbing/reviewer harus dosen; nilai 0–100 & proposal harus ada; show 404 bila tidak ada
+- [x] Daftar usulan mahasiswa & dosen: tidak 500 tanpa periode / `?periode=` tidak valid (index & review dosen disatukan); print dosen tanpa proposal tidak 500
+- [x] Pesan exception tidak dikirim ke pengguna (`Student@store`, `HomeController@changePassword`); `changePassword` tidak mengembalikan model user
+- [x] `HomeController`: `::count()` bukan `::all()->count()`
+- [x] `BackupController@download`: `basename()`
+- [x] Pesan error redirect tampil sebagai popup di semua halaman (sebelumnya pesan "file tidak tersedia" tidak pernah terlihat di halaman review)
+- [x] Keamanan (review otomatis commit Tahap 1–3): hapus usulan dengan `id[]` array bisa menghapus proposal orang lain → helper akses menolak non-string & destroy memakai model terotorisasi; admin menonaktifkan akun pending tidak bisa dibatalkan lewat link aktivasi
+- [x] Test: `tests/Feature/BrokenFeaturesTest.php` (+ tambahan di StudentProposalAccessTest, AdminAccountTest)
+- [ ] **Keputusan:** 5 skema tanpa template Form Penilaian — PKM-RE (40 proposal), PKM-GFT (8), PKM-RSH (7), PKM-KI (3), PKM-VGK (1). Sekarang tampil pesan "Template … belum tersedia". Sediakan `public/template/<SKEMA>.rtf`, atau tentukan pemetaan ke template lama (mis. RE/RSH → PKM-R?)
+- [ ] Sisa null-safety kecil di admin (`AdminProposalService@update/nilai` sudah terlindungi validasi; `checkNim` admin bila kode prodi Siakad tidak ada di tabel majors)
 
 ## Tahap 5 — Konfigurasi & deploy production (dicek manual, nilai production tidak terlihat dari repo)
 
@@ -113,7 +117,7 @@ Urutan deploy hasil Tahap 1–3:
 
 ## Tahap 6 — Rapikan kode & test
 
-- [ ] Satukan logika duplikat 3 `ProposalController` (form, berita acara, unduh file, slug nama file) ke satu service
+- [~] Satukan logika duplikat 3 `ProposalController`: form, berita acara (`ProposalDocument`) & unduh file (`CloudStorage::downloadResponse`) sudah; sisa: slug nama file
 - [ ] `Student@update`: hapus cabang if/else yang identik
 - [ ] Test fitur: upload (Storage fake), job (Queue fake), alur dosen, alur admin
 - [ ] Hapus `laravel/dusk` bila tidak dipakai; bersihkan kode mati (`scopeLolos` setelah Tahap 8)
@@ -142,3 +146,4 @@ Urutan deploy hasil Tahap 1–3:
 | 2026-12-17 | 2 | Storage: upload/delete/job/download diperbaiki, file private + signed URL; 28 test lolos; data Drive lama tidak terbaca |
 | 2026-12-17 | 2 | OAuth client Drive terhapus → perintah migrate-drive & privatize-files siap, menunggu kredensial baru & deploy |
 | 2026-12-17 | 3 | Akun admin via link email, reset aman, import diperbaiki, SIM terenkripsi, wajib ganti password default (381 akun); 39 test lolos |
+| 2026-12-17 | 4 | Dokumen form/BA disatukan & diperbaiki, export/periode/validasi admin, halaman tanpa periode, 2 temuan review keamanan ditutup; 46 test lolos; 5 skema tanpa template |

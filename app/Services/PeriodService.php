@@ -40,15 +40,11 @@ class PeriodService
         // update status
         if ($data['status'] == 'aktif') {
             // cek apakah ada periode lain yang aktif
-            $period = Period::where('id', '!=', $data['id'])->where('status', '=', 'aktif')->count();
-            if (!$period) {
-                $period = Period::where('id', '=', $data['id'])->update(['status' => 'aktif']);
-            } else {
-                $period = false;
+            // Hanya satu periode aktif. Gagal = tidak ada yang diubah (dulu pendaftaran tetap ikut diubah).
+            if (Period::where('id', '!=', $data['id'])->where('status', '=', 'aktif')->exists()) {
+                return false;
             }
-
-            // update pendaftaran
-            $pendaftaran = Period::whereId($data['id'])->update(['pendaftaran' => $data['pendaftaran']]);
+            $period = Period::whereId($data['id'])->update(['status' => 'aktif', 'pendaftaran' => $data['pendaftaran']]);
 
         } else {
             $period = Period::where('id', '=', $data['id'])->update([

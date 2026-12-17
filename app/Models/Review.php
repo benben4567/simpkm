@@ -24,6 +24,9 @@ class Review extends Model
      */
     public static function forDownload($id)
     {
+        if (!is_scalar($id)) {
+            return null;
+        }
         if (!\Illuminate\Support\Str::isUuid((string) $id)) {
             return static::find($id);
         }

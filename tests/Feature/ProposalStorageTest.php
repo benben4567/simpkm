@@ -118,13 +118,17 @@ class ProposalStorageTest extends TestCase
         $cloud->shouldReceive('put')->andReturn(false);
         Storage::shouldReceive('cloud')->andReturn($cloud);
 
+        \Illuminate\Support\Facades\Log::spy();
         $tempDir = storage_path('app/temp_proposal');
         $before = is_dir($tempDir) ? scandir($tempDir) : [];
 
         $this->actingAs($this->ketua)->post('/student/usulan/store', [
             'tahun' => 2026, 'skema' => 'PKM-K', 'dosen' => 'x', 'judul' => 'Gagal', 'file' => $this->pdf(),
         ])->assertSessionHas('error', function ($msg) {
-            return strpos($msg, 'Failed to upload') !== false;
+            return strpos($msg, 'Failed') === false; // detail teknis tidak ditampilkan ke pengguna
+        });
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('error')->withArgs(function ($m) {
+            return strpos($m, 'Failed to upload') !== false; // penyebabnya memang upload
         });
 
         $this->assertDatabaseMissing('proposals', ['judul' => 'Gagal']);

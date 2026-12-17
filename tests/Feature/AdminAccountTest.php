@@ -97,6 +97,24 @@ class AdminAccountTest extends TestCase
         $this->assertSame('nonaktif', $dosen->status); // reset tidak mengaktifkan akun yang dinonaktifkan admin
     }
 
+    public function test_akun_pending_yang_dinonaktifkan_admin_tidak_aktif_lewat_link()
+    {
+        $this->actingAs($this->admin)->postJson('/admin/teacher', [
+            'nidn' => '0799', 'name' => 'Dosen Baru', 'major' => $this->major->id, 'email' => 'baru@mail.com', 'no_hp' => '081234567890',
+        ])->assertOk();
+        $dosen = User::where('username', '0799')->first();
+        $url = $this->linkFor($dosen);
+
+        // admin menonaktifkan (toggle dua kali: pending nonaktif -> aktif -> nonaktif)
+        $this->actingAs($this->admin)->postJson('/admin/teacher/toggle', ['id' => $dosen->id])->assertOk();
+        $this->actingAs($this->admin)->postJson('/admin/teacher/toggle', ['id' => $dosen->id])->assertOk();
+        $this->assertSame('nonaktif', $dosen->fresh()->status);
+
+        auth()->logout();
+        $this->post($url, ['password' => 'barubaru1', 'password_confirmation' => 'barubaru1']);
+        $this->assertSame('nonaktif', $dosen->fresh()->status);
+    }
+
     public function test_reset_gagal_kirim_email_password_lama_tetap()
     {
         $dosen = $this->user('0702', 'teacher', 'lama-12345');

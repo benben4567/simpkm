@@ -50,7 +50,6 @@ Route::group(['middleware' => ['admin'], 'prefix' => 'admin'], function () {
         Route::get('/show/{id}', ['as' => 'show', 'uses' => 'ProposalController@show']);
         Route::put('/update', ['as' => 'update', 'uses' => 'ProposalController@update']);
         Route::put('/nilai', ['as' => 'nilai', 'uses' => 'ProposalController@nilai']);
-        Route::get('/print/{tahun}', ['as' => 'print', 'uses' => 'ProposalController@print']);
         Route::delete('/', ['as' => 'delete', 'uses' => 'ProposalController@destroy']);
         Route::get('/download', ['as' => 'download', 'uses' => 'ProposalController@download']);
         Route::get('/download/form', ['as' => 'download.form', 'uses' => 'ProposalController@downloadForm']);

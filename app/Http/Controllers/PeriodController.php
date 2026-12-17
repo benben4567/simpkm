@@ -78,6 +78,12 @@ class PeriodController extends Controller
 
   public function update(Request $request, PeriodService $periodService)
   {
+    $this->validate($request, [
+      'id' => 'required|exists:periods,id',
+      'status' => 'required|in:aktif,nonaktif',
+      'pendaftaran' => 'required_if:status,aktif|nullable|in:buka,tutup',
+    ]);
+
     $period = $periodService->update($request->all());
 
     if ($period) {
@@ -91,7 +97,7 @@ class PeriodController extends Controller
       return response()->json([
         'success' => false,
         'data' => null,
-        'msg' => 'Data gagal disimpan.'
+        'msg' => 'Periode lain masih aktif. Nonaktifkan periode tersebut terlebih dahulu.'
       ]);
     }
   }

@@ -122,6 +122,10 @@ class TeacherController extends Controller
             }
             
             $user->status = $user->status == 'aktif' ? 'nonaktif' : 'aktif';
+            // Nonaktif oleh admin tidak boleh terbaca "pending" (aktivasi/registrasi ulang akan mengaktifkannya lagi).
+            if ($user->status == 'nonaktif' && $user->email_verified_at === null) {
+                $user->email_verified_at = now();
+            }
             $user->save();
             
             return ResponseFormatter::success(null, 'Status dosen berhasil diperbarui.');

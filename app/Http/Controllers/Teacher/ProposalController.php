@@ -12,6 +12,7 @@ use App\Models\Teacher;
 use App\Models\Proposal;
 use App\Models\Period;
 use App\Models\Review;
+use App\Services\ProposalDocument;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,10 @@ class ProposalController extends Controller
      */
     private function teacherProposal($id, $reviewerOnly = false)
     {
+        // Hanya satu ID (string). Array (id[]=...) akan membuat whereKey memakai whereIn.
+        if (!is_string($id) || $id === '') {
+            return null;
+        }
         $teacherId = optional(Auth::user()->teacher)->id;
 
         return Proposal::whereKey($id)
@@ -38,42 +43,28 @@ class ProposalController extends Controller
             })->first();
     }
 
-    public function index(Request $request)
+    // Proposal dosen login per periode (?periode=, tidak valid/kosong -> terbaru) untuk jabatan tertentu.
+    private function myProposals(Request $request, $jabatan)
     {
         $periods = Period::all()->sortByDesc('tahun');
-        $now = $periods->first();
+        $periode = $request->input('periode');
+        $now = ($periode ? $periods->firstWhere('id', (int) $periode) : null) ?? $periods->first();
 
-        if ($now) {
-            if ($request->input('periode')) {
-                $periode = $request->input('periode');
-                $now = Period::where('id', $periode)->first();
-
-                $teacher = Teacher::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now->id);
-                        $q->wherePivot('jabatan', '=', 'Pembimbing')->get();
-                    }
-                ])->whereId(Auth::user()->teacher->id)->first();
-
-                return view('pages.teacher.proposal', compact('teacher', 'periods', 'now', 'periode'));
-            } else {
-                // Only show if jabatan == Pembimbing
-                $teacher = Teacher::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now->id);
-                        $q->wherePivot('jabatan', '=', 'Pembimbing')->get();
-                    }
-                ])->whereId(Auth::user()->teacher->id)->first();
-            }
-        } else {
-            $teacher = Teacher::with([
-                'proposals' => function ($q) use ($now) {
-                    $q->wherePivot('jabatan', '=', 'Pembimbing')->get();
+        $teacher = Teacher::with([
+            'proposals' => function ($q) use ($now, $jabatan) {
+                if ($now) {
+                    $q->where('period_id', $now->id);
                 }
-            ])->whereId(Auth::user()->teacher->id)->first();
-        }
+                $q->whereRaw('LOWER(proposal_teacher.jabatan) = ?', [$jabatan]);
+            }
+        ])->whereId(Auth::user()->teacher->id)->first();
 
-        return view('pages.teacher.proposal', compact('teacher', 'periods', 'now'));
+        return compact('teacher', 'periods', 'now', 'periode');
+    }
+
+    public function index(Request $request)
+    {
+        return view('pages.teacher.proposal', $this->myProposals($request, 'pembimbing'));
     }
 
     public function show(Request $request, $id)
@@ -109,41 +100,7 @@ class ProposalController extends Controller
 
     public function review(Request $request)
     {
-        $periods = Period::all()->sortByDesc('tahun');
-        $now = $periods->first();
-
-        if ($now) {
-            if ($request->input('periode')) {
-                $periode = $request->input('periode');
-                $now = Period::where('id', $periode)->first();
-
-                $teacher = Teacher::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now->id);
-                        $q->wherePivot('jabatan', 'reviewer')->get();
-                    }
-                ])->whereId(Auth::user()->teacher->id)->first();
-
-                return view('pages.teacher.reviewer', compact('teacher', 'periods', 'now', 'periode'));
-            } else {
-                // Only show if jabatan == Reviewer
-                $teacher = Teacher::with([
-                    'proposals' => function ($q) use ($now) {
-                        $q->where('period_id', $now->id);
-                        $q->wherePivot('jabatan', 'reviewer')->get();
-                    }
-                ])->whereId(Auth::user()->teacher->id)->first();
-            }
-        } else {
-            // Only show if jabatan == Reviewer
-            $teacher = Teacher::with([
-                'proposals' => function ($q) use ($now) {
-                    $q->wherePivot('jabatan', '!=', 'Pembimbing')->get();
-                }
-            ])->whereId(Auth::user()->teacher->id)->first();
-        }
-
-        return view('pages.teacher.reviewer', compact('teacher', 'periods', 'now'));
+        return view('pages.teacher.reviewer', $this->myProposals($request, 'reviewer'));
     }
 
     public function reviewer($id)
@@ -263,40 +220,12 @@ public function reviewerStore(Request $request)
 
     public function download(Request $request)
     {
-        $proposal = $this->teacherProposal($request->id, true) ?? abort(404);
-        $skema = $proposal->skema;
-
-        $data = array(
-            '[KETUA]' => $proposal->ketua->first()->nama,
-            '[NIM]' => $proposal->ketua->first()->nim,
-            '[PRODI]' => $proposal->ketua->first()->major->full_name,
-            '[EMAIL]' => $proposal->ketua->first()->user->email,
-            '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-            '[JUDUL]' => $proposal->judul,
-            '[REVIEWER]' => $proposal->reviewer->first()->nama,
-        );
-
-        $this->exportForm($data, $skema);
+        return ProposalDocument::form($this->teacherProposal($request->id, true) ?? abort(404));
     }
 
     public function download2(Request $request)
     {
-        $proposal = $this->teacherProposal($request->id, true) ?? abort(404);
-        $periode = $proposal->period->tahun;
-        $skema = $proposal->skema;
-
-        $data = array(
-            '[PEMBUKAAN]' => $proposal->period->tahun,
-            '[PENDANAAN]' => $periode + 1,
-            '[KETUA]' => $proposal->ketua->first()->nama,
-            '[PENDAMPING]' => $proposal->pembimbing->first()->nama,
-            '[JUDUL]' => $proposal->judul,
-            '[SKEMA]' => $proposal->skema,
-            '[REVIEWER]' => $proposal->reviewer->first()->nama,
-            '[NIDNREVIEWER]' => $proposal->reviewer->first()->nidn,
-        );
-
-        $this->exportBerita($data, $skema);
+        return ProposalDocument::berita($this->teacherProposal($request->id, true) ?? abort(404));
     }
 
     public function downloadProposal(Request $request)
@@ -309,36 +238,6 @@ public function reviewerStore(Request $request)
         return CloudStorage::downloadResponse($review);
     }
 
-    public function exportBerita($data, $skema)
-    {
-        if ($skema == 'PKM-GFK') {
-            $file = public_path('template/BA-GFK.rtf');
-        } elseif ($skema == 'PKM-AI' || $skema == 'PKM-GT') {
-            $file = public_path('template/BA-GT-AI.rtf');
-        } else {
-            $file = public_path('template/BA-5Bidang.rtf');
-        }
-
-        $rand = uniqid();
-        $nama_file = 'BA_' . $rand . '.doc';
-
-        return \WordTemplate::export($file, $data, $nama_file);
-    }
-
-    public function exportForm($data, $skema)
-    {
-    $filePath = public_path('template/' . $skema . '.rtf');
-
-    if (!file_exists($filePath)) {
-        throw new \Exception("Template file not found: " . $filePath);
-    }
-
-    $rand = uniqid();
-    $nama_file = 'FORM_' . $skema . '_' . $rand . '.doc';
-
-    return \WordTemplate::export($filePath, $data, $nama_file);
-    }
-
     public function print(Request $request)
     {
         if ($request->input('jenis') == 'usulan') {
@@ -348,8 +247,7 @@ public function reviewerStore(Request $request)
                 }
             ])->whereId(Auth::user()->teacher->id)->first();
 
-            $period = $teacher->proposals->first();
-            $tahun = $period->period->tahun;
+            $tahun = optional(optional($teacher->proposals->first())->period)->tahun;
 
             return view('pages.teacher.print_usulan', compact('teacher', 'tahun'));
 
@@ -360,8 +258,7 @@ public function reviewerStore(Request $request)
                 }
             ])->whereId(Auth::user()->teacher->id)->first();
 
-            $period = $teacher->proposals->first();
-            $tahun = $period->period->tahun;
+            $tahun = optional(optional($teacher->proposals->first())->period)->tahun;
             return view('pages.teacher.print_reviewer', compact('teacher', 'tahun'));
         }
 

@@ -25,8 +25,9 @@ class BackupController extends Controller
     public function download($fileName)
     {
         $directory = storage_path('app') . '/backup-temp/';
+        $fileName = basename($fileName);
 
-        if (file_exists($directory . $fileName)) {
+        if ($fileName !== '' && is_file($directory . $fileName)) {
             $path = $directory . $fileName;
             $downloadFileName = 'BACKUP_SIMPKM_' . $fileName;
 

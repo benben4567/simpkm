@@ -36,14 +36,17 @@ class ProposalsExport implements FromQuery, WithHeadings, WithMapping
    */
   public function map($proposal): array
   {
+    // Satu proposal tanpa ketua/pembimbing/reviewer tidak boleh menggagalkan seluruh export.
+    $ketua = $proposal->students->first();
+
     return [
       $proposal->id,
       $proposal->skema,
       $proposal->judul,
-      $proposal->students->first()->nama,
-      $proposal->students->first()->major['degree'] . " " . $proposal->students->first()->major['name'],
-      $proposal->pembimbing->first()->nama,
-      $proposal->reviewer->first()->nama,
+      optional($ketua)->nama ?? '-',
+      optional(optional($ketua)->major)->full_name ?? '-',
+      optional($proposal->pembimbing->first())->nama ?? '-',
+      optional($proposal->reviewer->first())->nama ?? '-',
       $proposal->nilai,
     ];
   }
@@ -55,6 +58,7 @@ class ProposalsExport implements FromQuery, WithHeadings, WithMapping
       'students' => function ($q) {
         $q->wherePivot('jabatan', '=', 'Ketua');
       },
+      'students.major',
       "pembimbing" => function ($q) {
         $q->wherePivot('jabatan', '=', 'Pembimbing');
       },
