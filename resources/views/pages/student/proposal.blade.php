@@ -110,7 +110,7 @@
                               @endif
                             </td>
                             <td>
-                                @if($proposal->period->status == 'tutup')
+                                @if($proposal->period->pendaftaran == 'tutup')
                                   <button class="btn btn-sm btn-secondary" type="button" data-toggle="tooltip" data-placement="bottom" title="Anggota"><i class="fas fa-users"></i></a>
                                 @else
                                   <a class="btn btn-sm btn-primary mx-1" data-toggle="tooltip" data-placement="bottom" title="Anggota" href="{{ route('proposal.member', ["id" => $proposal->id]) }}" role="button"><i class="fas fa-users"></i></a>
@@ -125,7 +125,7 @@
                             </td>
                             <td>
                               @if($proposal->pivot->jabatan == "Ketua")
-                                @if($proposal->period->status == 'tutup' || $proposal->status != 'kompilasi')
+                                @if($proposal->period->pendaftaran == 'tutup' || $proposal->status != 'kompilasi')
                                   <button class="btn btn-sm btn-secondary mx-1" type="button" data-toggle="tooltip" data-placement="bottom" title="Edit"><i class="fas fa-pencil-alt"></i></a>
                                   <button class="btn btn-sm btn-secondary mx-1" type="button" data-toggle="tooltip" data-placement="bottom" title="Hapus"><i class="fas fa-trash-alt"></i></button>
                                 @else

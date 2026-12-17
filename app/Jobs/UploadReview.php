@@ -19,6 +19,8 @@ class UploadReview implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $tries = 3;
+
     protected $user;
     protected $tempPath;
     protected $id_proposal;
@@ -36,70 +38,54 @@ class UploadReview implements ShouldQueue
 
     public function handle()
     {
-        try {
-            // Validasi file temp
-            if (!file_exists($this->tempPath)) {
-                throw new \Exception("Temp file not found: {$this->tempPath}");
-            }
+        if (!file_exists($this->tempPath)) {
+            throw new \Exception("Temp file not found: {$this->tempPath}");
+        }
 
-            $proposal = Proposal::find($this->id_proposal);
-            if (!$proposal) {
-                throw new \Exception("Proposal not found: {$this->id_proposal}");
-            }
+        $proposal = Proposal::find($this->id_proposal);
+        if (!$proposal) {
+            throw new \Exception("Proposal not found: {$this->id_proposal}");
+        }
 
-            // Generate nama file yang aman
-            $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
-            $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
+        $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
+        $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
 
-            // Upload ke cloud storage
-            $dirname = $proposal->period->tahun . '/review';
-            $upload = CloudStorage::upload(
-                $dirname,
-                file_get_contents($this->tempPath),
-                $filename
-            );
+        $upload = CloudStorage::upload($proposal->period->tahun . '/review', file_get_contents($this->tempPath), $filename);
+        if (!$upload['status']) {
+            throw new \Exception('Failed to upload file to cloud storage: ' . ($upload['error'] ?? ''));
+        }
 
-            if (!$upload['status']) {
-                throw new \Exception("Failed to upload file to cloud storage");
-            }
+        $review = $proposal->reviews()->create([
+            'user_id' => $this->user['id'],
+            'type' => $this->user['roles'],
+            'description' => $this->deskripsi,
+            'file' => $filename,
+            'file_path' => $upload['path'],
+            'file_url' => $upload['url'],
+            'acc' => $this->acc
+        ]);
 
-            // Buat record review
-            $review = $proposal->reviews()->create([
-                'user_id' => $this->user['id'],
-                'type' => $this->user['roles'],
-                'description' => $this->deskripsi,
-                'file' => $filename,
+        if ($this->acc == 1) {
+            $proposal->update([
                 'file_path' => $upload['path'],
                 'file_url' => $upload['url'],
-                'acc' => $this->acc
+                'file' => $filename,
+                'status' => 'selesai'
             ]);
-
-            // Jika review disetujui
-            if ($this->acc == 1) {
-                $proposal->update([
-                    'file_path' => $upload['path'],
-                    'file_url' => $upload['url'],
-                    'file' => $filename,
-                    'status' => 'selesai'
-                ]);
-            }
-
-            Log::info('Review uploaded successfully', [
-                'proposal_id' => $this->id_proposal,
-                'review_id' => $review->id,
-                'file_url' => $upload['url']
-            ]);
-        } catch (\Exception $e) {
-            Log::error('UploadReview failed: ' . $e->getMessage(), [
-                'proposal_id' => $this->id_proposal,
-                'user_id' => $this->user['id'] ?? null
-            ]);
-        } finally {
-            // Bersihkan file temp
-            if (file_exists($this->tempPath)) {
-                @unlink($this->tempPath);
-            }
         }
+
+        Log::info('Review uploaded successfully', ['proposal_id' => $this->id_proposal, 'review_id' => $review->id]);
+        @unlink($this->tempPath);
+    }
+
+    // Dipanggil setelah percobaan terakhir gagal (queue sync: langsung, lalu error diteruskan ke request).
+    public function failed(\Throwable $e)
+    {
+        Log::error('UploadReview failed: ' . $e->getMessage(), [
+            'proposal_id' => $this->id_proposal,
+            'user_id' => $this->user['id'] ?? null
+        ]);
+        @unlink($this->tempPath);
     }
 }
 

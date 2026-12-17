@@ -35,7 +35,7 @@
               </dl>
 
               @if ($proposal->reviews->last()->acc == 1)
-                <a type="button" class="btn btn-danger" href="{{ route('usulan.download', ['file' => $proposal->file]) }}"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
+                <a type="button" class="btn btn-danger" href="{{ route('usulan.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
               @else
                 @if (!auth()->user()->getRoleNames()->first() == 'admin' )
                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload"></i> Hasil Review</button>
@@ -115,7 +115,6 @@
           <div class="row">
             <div class="col-12">
                 <input type="text" class="d-none" name="id-proposal" value="{{ $proposal->id }}">
-                <input type="text" class="d-none" name="id-folder" value="{{ $periode->id_folder_review }}">
                 <div class="form-group">
                   <label>Instruksi Singkat</label>
                   <textarea class="form-control h-100" name="deskripsi" rows="5" required></textarea>
@@ -160,7 +159,6 @@
           <div class="row">
             <div class="col-12">
                 <input type="text" class="d-none" name="id-proposal" value="{{ $proposal->id }}">
-                <input type="text" class="d-none" name="id-folder" value="{{ $periode->id_folder }}">
                 <div class="form-group">
                   <label>Instruksi Singkat (opsional)</label>
                   <textarea class="form-control h-100" name="deskripsi" rows="5"></textarea>

@@ -47,7 +47,7 @@ $(function () {
       error: function (jqXHR, textStatus, errorThrown) {
         $.LoadingOverlay('hide');
         console.log(jqXHR);
-        Swal.fire('Oops!', 'Terjadi Kesalahan Server', 'error');
+        Swal.fire('Oops!', (jqXHR.responseJSON && jqXHR.responseJSON.meta && typeof jqXHR.responseJSON.meta.message === 'string') ? jqXHR.responseJSON.meta.message : 'Terjadi Kesalahan Server', 'error');
       }
     });
   });

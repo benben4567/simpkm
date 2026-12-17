@@ -18,6 +18,3 @@ use Illuminate\Support\Facades\Route;
 //     return $request->user();
 // });
 
-// Get User
-Route::get('/users/{role}', ['as' => 'users.index', 'uses' => 'API\UserController@index']);
-Route::get('/users/show/{id}', ['as' => 'users.show', 'uses' => 'API\UserController@show']);

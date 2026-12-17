@@ -6,6 +6,7 @@ use App\Helpers\CloudStorage;
 use App\Helpers\ResponseFormatter;
 use App\Http\Controllers\Controller;
 use App\Jobs\UploadProposal;
+use App\Jobs\UploadReview;
 use App\Models\RefSkema;
 use Illuminate\Http\Request;
 use App\Models\Period;
@@ -25,6 +26,25 @@ use Illuminate\Support\Facades\Log;
 
 class ProposalController extends Controller
 {
+    /**
+     * Proposal milik mahasiswa yang login, atau null.
+     * $ketuaOnly = true untuk aksi yang mengubah data (edit, hapus, anggota, upload revisi).
+     */
+    private function ownProposal($id, $ketuaOnly = false)
+    {
+        $studentId = optional(Auth::user()->student)->id;
+
+        return Proposal::whereKey($id)
+            ->whereHas($ketuaOnly ? 'ketua' : 'students', function ($q) use ($studentId) {
+                $q->where('students.id', $studentId);
+            })->first();
+    }
+
+    private static function periodeTutup(Proposal $proposal)
+    {
+        return optional($proposal->period)->pendaftaran == 'tutup';
+    }
+
 
     public function index(Request $request)
     {
@@ -64,7 +84,7 @@ class ProposalController extends Controller
 
     public function show($id)
     {
-        $proposal = Proposal::findOrFail($id);
+        $proposal = $this->ownProposal($id) ?? abort(404);
         $members = $proposal->students;
         $pembimbing = $proposal->pembimbing->first();
         $reviewer = $proposal->reviewer->first();
@@ -144,104 +164,77 @@ class ProposalController extends Controller
 
     public function edit($id)
     {
-        $proposal = Proposal::findOrFail($id);
-        $student = $proposal->students->first();
+        $proposal = $this->ownProposal($id, true) ?? abort(404);
+        if (self::periodeTutup($proposal)) {
+            return redirect()->route('proposal.index')->with('error', 'Usulan tidak dapat diubah karena pendaftaran periode sudah ditutup.');
+        }
         $pembimbing = $proposal->teachers->first();
         $teachers = Teacher::all();
-        if ($student->id == Auth::user()->student->id) {
-            return view('pages.student.proposal_edit', compact('proposal', 'pembimbing', 'teachers'));
-        } else {
-            return abort(404);
-        }
+
+        return view('pages.student.proposal_edit', compact('proposal', 'pembimbing', 'teachers'));
     }
 
     public function update(Request $request)
     {
 
-        $proposal = Proposal::find($request->input('id'));
-
-        if ($proposal->status == 'kompilasi') {
-            $validator = [
-                'id' => 'required',
-                'judul' => 'required',
-                'file' => 'required|mimes:pdf|max:2048'
-            ];
-        } else {
-            $validator = [
-                'id' => 'required',
-                'judul' => 'required',
-            ];
+        $proposal = $this->ownProposal($request->input('id'), true) ?? abort(404);
+        if (self::periodeTutup($proposal)) {
+            return redirect()->route('proposal.index')->with('error', 'Usulan tidak dapat diubah karena pendaftaran periode sudah ditutup.');
+        }
+        if ($proposal->status != 'kompilasi') {
+            return redirect()->route('proposal.index')->with('error', 'Usulan sudah diproses dan tidak dapat diubah.');
         }
 
-        $this->validate($request, $validator);
+        $this->validate($request, [
+            'id' => 'required',
+            'judul' => 'required',
+            'file' => 'required|mimes:pdf|max:2048'
+        ]);
 
         // DB Transaction
-        DB::transaction(function () use ($request) {
-            // Upload file Update
-            if ($request->file('file')) {
-                // get file id
-                $proposal = Proposal::whereId($request->input('id'))->first();
-                $id_file = $proposal->file;
+        $oldPaths = [];
+        try {
+            DB::transaction(function () use ($request, $proposal, &$oldPaths) {
+                if ($request->file('file')) {
+                    // Review awal ("Usulan Proposal Awal") menyimpan file pengajuan; review dosen tidak disentuh.
+                    $awal = $proposal->reviews()->oldest()->first();
 
-                // filename
-                $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($request->input('judul'), 7, '')));
-                $filename = $proposal->skema . '_' . $title . '_' . Str::random(7);
+                    $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($request->input('judul'), 7, '')));
+                    $filename = $proposal->skema . '_' . $title . '_' . Str::random(7) . '.pdf';
 
-                // if exist delete then upload to directory and save id to table
-                if ($proposal->file_path && $proposal->file_url) {
-                    // delete old file
-                    CloudStorage::deleteFile($proposal->file_path);
-
-                    // upload new file
-                    $dirname = $proposal->period->tahun . '/proposal';
-                    $file = CloudStorage::upload($dirname, $request->file('file'), $filename);
-                } else {
-                    // upload new file
-                    $dirname = $proposal->period->tahun . '/proposal';
-                    $file = CloudStorage::upload($dirname, $request->file('file'), $filename);
-                }
-
-                // review
-                $review = Review::where('proposal_id', $request->input('id'))->first();
-                if ($review) {
-                    // if exist delete then upload to directory and save id to table
-                    if ($review->file_path && $review->file_url) {
-                        // delete old file
-                        CloudStorage::deleteFile($review->file_path);
-
-                        // upload new file
-                        $dirname = $proposal->period->tahun . '/review';
-                        $file = CloudStorage::upload($dirname, $request->file('file'), $filename);
-                    } else {
-                        // upload new file
-                        $dirname = $proposal->period->tahun . '/review';
-                        $file = CloudStorage::upload($dirname, $request->file('file'), $filename);
+                    $file = CloudStorage::upload($proposal->period->tahun . '/proposal', $request->file('file'), $filename);
+                    if (!$file['status']) {
+                        throw new \Exception('Upload file gagal: ' . ($file['error'] ?? ''));
                     }
+
+                    $oldPaths = array_unique(array_filter([$proposal->file_path, optional($awal)->file_path]));
+                    if ($awal) {
+                        $awal->update(['file_path' => $file['path'], 'file_url' => $file['url']]);
+                    }
+                    $proposal->update(['file_path' => $file['path'], 'file_url' => $file['url']]);
                 }
 
-                $review = Review::where('proposal_id', $request->input('id'))->update([
-                    'file_path' => $file['path'],
-                    'file_url' => $file['url'],
-                ]);
+                $proposal->update(['judul' => $request->input('judul')]);
+            });
+        } catch (\Exception $e) {
+            Log::error('ProposalController@update: ' . $e->getMessage());
+            return redirect()->route('proposal.index')->with('error', 'Data gagal diupdate. Silahkan coba lagi.');
+        }
 
-                $proposal = Proposal::whereId($request->input('id'))->update([
-                    'file_path' => $file['path'],
-                    'file_url' => $file['url'],
-                ]);
-
-            }
-
-            $proposal = Proposal::whereId($request->input('id'))->update([
-                'judul' => $request->input('judul'),
-            ]);
-        });
+        // File lama dihapus setelah file baru tersimpan dan transaksi berhasil.
+        foreach ($oldPaths as $old) {
+            CloudStorage::deleteFile($old);
+        }
 
         return redirect()->route('proposal.index')->with('success', 'Data berhasil diupdate');
     }
 
     public function member($id)
     {
-        $proposal = Proposal::findOrFail($id);
+        $proposal = $this->ownProposal($id, true) ?? abort(404);
+        if (self::periodeTutup($proposal)) {
+            return redirect()->route('proposal.index')->with('error', 'Anggota tidak dapat diubah karena pendaftaran periode sudah ditutup.');
+        }
         $members = $proposal->students;
         $members_id = $proposal->students->pluck('id')->toArray();
         $students = Student::whereNotIn('id', $members_id)->get();
@@ -250,19 +243,31 @@ class ProposalController extends Controller
         $ketua = $proposal->ketua->first();
 
         return view('pages.student.proposal_member', compact('proposal', 'members', 'students', 'pembimbing', 'reviewer', 'ketua'));
+    }
 
-        if ($members->first()->id == Auth::user()->student->id) {
-        } else {
-            return abort(404);
+    // Cek untuk endpoint AJAX anggota. JS lama tidak menangani HTTP error, jadi balas 200 + success false.
+    private function memberGuard($proposal)
+    {
+        if (!$proposal) {
+            return response()->json(['success' => false, 'msg' => 'Hanya ketua yang dapat mengubah anggota.']);
         }
+        if (self::periodeTutup($proposal)) {
+            return response()->json(['success' => false, 'msg' => 'Anggota tidak dapat diubah karena pendaftaran periode sudah ditutup.']);
+        }
+        return null;
     }
 
     public function memberAdd(Request $request)
     {
-        $proposal_id = $request->input('proposal');
-        $student_id = $request->input('student');
+        $proposal = $this->ownProposal($request->input('proposal'), true);
+        if ($denied = $this->memberGuard($proposal)) {
+            return $denied;
+        }
 
-        $proposal = Proposal::find($proposal_id);
+        $student_id = $request->input('student');
+        if (!Student::whereKey($student_id)->exists() || $proposal->students()->whereKey($student_id)->exists()) {
+            return response()->json(['success' => false, 'msg' => 'Mahasiswa tidak ditemukan atau sudah menjadi anggota.']);
+        }
         $proposal->students()->attach($student_id, ['jabatan' => 'Anggota']);
 
         return response()->json([
@@ -273,10 +278,16 @@ class ProposalController extends Controller
 
     public function memberRemove(Request $request)
     {
-        $proposal_id = $request->input('proposal');
-        $student_id = $request->input('student');
+        $proposal = $this->ownProposal($request->input('proposal'), true);
+        if ($denied = $this->memberGuard($proposal)) {
+            return $denied;
+        }
 
-        $proposal = Proposal::find($proposal_id);
+        // Ketua tidak boleh menghapus dirinya sendiri: proposal jadi tanpa ketua.
+        $student_id = $request->input('student');
+        if ($proposal->ketua()->whereKey($student_id)->exists()) {
+            return response()->json(['success' => false, 'msg' => 'Ketua tidak dapat dihapus dari anggota.']);
+        }
         $proposal->students()->detach($student_id);
 
         return response()->json([
@@ -287,8 +298,9 @@ class ProposalController extends Controller
 
     public function review($id)
     {
-        $proposal = Proposal::whereId($id)->with('reviews.user')->first();
-        $periode = $proposal->period->first();
+        $proposal = $this->ownProposal($id) ?? abort(404);
+        $proposal->load('reviews.user');
+        $periode = $proposal->period;
         $ketua = $proposal->ketua->first();
         $pembimbing = $proposal->pembimbing->first();
         $reviewer = $proposal->reviewer->first();
@@ -304,43 +316,36 @@ class ProposalController extends Controller
         $validator = Validator::make($request->all(), [
             'id-proposal' => 'required',
             'deskripsi' => 'nullable',
-            'file' => 'required|file|max:5120',
+            'file' => 'required|file|mimes:pdf|max:5120',
         ]);
 
         if ($validator->fails()) {
             return ResponseFormatter::error(null, $validator->errors(), 422);
         }
 
-        $proposal = Proposal::find($request->input('id-proposal'));
+        $proposal = $this->ownProposal($request->input('id-proposal'), true);
+        if (!$proposal) {
+            return ResponseFormatter::error(null, 'Hanya ketua yang dapat mengunggah revisi.', 403);
+        }
 
-        // if exist upload and save to table
-        $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
-        $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
-
-        $file = Storage::cloud()->putFileAs($request->input('id-folder'), $request->file('file'), $filename);
-        $metadata = Storage::cloud()->getMetadata($file);
-        $id_file = $metadata['path'];
-
-        // simpan ke table review
-        $review = $proposal->reviews()->create([
-            'user_id' => auth()->user()->id,
-            'type' => auth()->user()->roles->pluck('name')[0],
-            'description' => $request->deskripsi,
-            'file' => $id_file
-        ]);
-
-        if ($review) {
-            return ResponseFormatter::success($review, 'Data Berhasil disimpan', 201);
-        } else {
+        try {
+            UploadReview::dispatchSync(
+                ['id' => auth()->id(), 'roles' => 'student'],
+                CloudStorage::toTemp($request->file('file')),
+                $proposal->id,
+                $request->deskripsi
+            );
+        } catch (\Exception $e) {
+            Log::error('Student ProposalController@reviewStore: ' . $e->getMessage());
             return ResponseFormatter::error(null, 'Data Gagal disimpan', 500);
         }
+
+        return ResponseFormatter::success($proposal->reviews()->latest()->first(), 'Data Berhasil disimpan', 201);
     }
 
     public function download(Request $request)
     {
-        $id = $request->id;
-
-        $proposal = Proposal::whereId($id)->first();
+        $proposal = $this->ownProposal($request->id) ?? abort(404);
         $skema = $proposal->skema;
 
         $data = array(
@@ -359,8 +364,7 @@ class ProposalController extends Controller
 
     public function download2(Request $request)
     {
-        $id = $request->id;
-        $proposal = Proposal::whereId($id)->first();
+        $proposal = $this->ownProposal($request->id) ?? abort(404);
         $periode = $proposal->period->tahun;
         $skema = $proposal->skema;
 
@@ -381,20 +385,12 @@ class ProposalController extends Controller
 
     public function downloadProposal(Request $request)
     {
-        // $proposal = Proposal::whereId($request->id)->first();
-        if (Str::isUuid($request->id)) {
-            $proposal = Review::where('proposal_id', $request->id)->first();
-        }else {
-            $proposal = Review::where('id', $request->id)->first();
+        $review = Review::forDownload($request->id);
+        if (!$review || !$this->ownProposal($review->proposal_id)) {
+            abort(404);
         }
-        if (!$proposal->file_url) {
-            $metadata = Storage::cloud()->getMetadata($proposal->file);
-            $download = Storage::cloud()->download($proposal->file, $metadata['basename']);
-            return $download;
-        }else {
-            $download = $proposal->file_url;
-            return redirect()->away($download);
-        }
+
+        return CloudStorage::downloadResponse($review);
 
     }
 
@@ -426,20 +422,12 @@ class ProposalController extends Controller
 
     public function destroy(Request $request)
     {
-        $proposal = Proposal::where('id', $request->input('id'))->first();
-        $status = $proposal->period->status;
-        // cek apakah periode terkait ditutup atau dibuka.
-        if ($status == 'tutup') {
-            return response()->json([
-                'success' => false,
-                'msg' => 'Usulan tidak dapat dihapus karena periode sudah ditutup.'
-            ], 200);
+        $proposal = $this->ownProposal($request->input('id'), true) ?? abort(404);
+        if (self::periodeTutup($proposal)) {
+            return redirect()->back()->with('error', 'Usulan tidak dapat dihapus karena pendaftaran periode sudah ditutup.');
         }
 
-        // delete file
-        $proposal = Proposal::whereId($request->input('id'))->first();
-        $file = $proposal->reviews()->first();
-        Storage::cloud()->delete($file->file);
+        CloudStorage::deleteProposalFiles($proposal);
 
         // delete in pivot table
         $pivot = DB::table('proposal_student')->where('proposal_id', $request->input('id'))->delete();

@@ -109,7 +109,6 @@
                             <div class="row">
                                 <div class="col-12">
                                     <input type="text" class="d-none" name="id-proposal" value="{{ $proposal->id }}">
-                                    <input type="text" class="d-none" name="id-folder" value="{{ $periode->id_folder_review }}">
                                     <div class="form-group">
                                         <label>Penjelasan Singkat (opsional)</label>
                                         <textarea class="form-control h-100" name="deskripsi" rows="5"></textarea>

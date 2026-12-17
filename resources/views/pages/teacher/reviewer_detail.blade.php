@@ -33,17 +33,17 @@
                   </dd>
 
                   <dt class="col-sm-3">Reviewer</dt>
-                  <dd class="col-sm-9">: <div class="badge badge-info">{{ $reviewer->nama }}</div> </dd>
+                  <dd class="col-sm-9">: <div class="badge badge-info">{{ optional($reviewer)->nama ?? "-" }}</div> </dd>
                 </dl>
 
-                @if ($proposal->reviews->last()->acc == 1)
+                @if (optional($proposal->reviews->last())->acc == 1)
                   <a type="button" class="btn btn-danger" href="{{ route('teacher.proposal.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf"></i> Proposal ACC</a>
-                  @if ($reviewer->user_id == auth()->user()->id)
+                  @if (optional($reviewer)->user_id == auth()->user()->id)
                     <button type="button" class="btn btn-info btn-form"><i class="fas fa-file-word"></i> Form Penilaian</button>
                     <button type="button" class="btn btn-info btn-berita"><i class="fas fa-file-word"></i> Berita Acara</button>
                   @endif
                 @else
-                  @if ($reviewer->user_id == auth()->user()->id)
+                  @if (optional($reviewer)->user_id == auth()->user()->id)
                     <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload"></i> Upload Hasil Review</button>
                     <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAcc"><i class="fas fa-clipboard-check"></i> Acc Proposal</button>
                   @endif

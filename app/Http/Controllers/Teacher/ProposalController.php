@@ -20,6 +20,24 @@ use Illuminate\Support\Str;
 
 class ProposalController extends Controller
 {
+    /**
+     * Proposal yang terhubung dengan dosen login (pivot proposal_teacher), atau null.
+     * $reviewerOnly = true untuk aksi reviewer: upload review, ACC, form penilaian, berita acara.
+     * Data pivot berisi 'Reviewer' sedangkan relasi model memakai 'reviewer'; dibandingkan huruf kecil.
+     */
+    private function teacherProposal($id, $reviewerOnly = false)
+    {
+        $teacherId = optional(Auth::user()->teacher)->id;
+
+        return Proposal::whereKey($id)
+            ->whereHas('teachers', function ($q) use ($teacherId, $reviewerOnly) {
+                $q->where('teachers.id', $teacherId);
+                if ($reviewerOnly) {
+                    $q->whereRaw('LOWER(proposal_teacher.jabatan) = ?', ['reviewer']);
+                }
+            })->first();
+    }
+
     public function index(Request $request)
     {
         $periods = Period::all()->sortByDesc('tahun');
@@ -60,7 +78,10 @@ class ProposalController extends Controller
 
     public function show(Request $request, $id)
     {
-        $proposal = Proposal::whereId($id)->first();
+        $proposal = $this->teacherProposal($id);
+        if (!$proposal) {
+            return response()->json(['success' => false, 'msg' => 'Data not found.'], 404);
+        }
         $ketua = $proposal->ketua->first();
         $pembimbing = $proposal->pembimbing->first();
         $reviewer = $proposal->reviewer->first();
@@ -127,8 +148,9 @@ class ProposalController extends Controller
 
     public function reviewer($id)
     {
-        $proposal = Proposal::whereId($id)->with('reviews.user')->first();
-        $periode = $proposal->period->first();
+        $proposal = $this->teacherProposal($id) ?? abort(404);
+        $proposal->load('reviews.user');
+        $periode = $proposal->period;
         $ketua = $proposal->ketua->first();
         $pembimbing = $proposal->pembimbing->first();
         $reviewer = $proposal->reviewer->first();
@@ -148,6 +170,10 @@ public function reviewerStore(Request $request)
 
     if ($validator->fails()) {
         return ResponseFormatter::error(null, $validator->errors(), 422);
+    }
+
+    if ($denied = $this->reviewerGuard($request->id_proposal)) {
+        return $denied;
     }
 
     try {
@@ -193,7 +219,7 @@ public function reviewerStore(Request $request)
         }
         try {
             $validator = Validator::make($request->all(), [
-                'file' => 'required|file|max:5120',
+                'file' => 'required|file|mimes:pdf|max:5120',
                 'id_proposal' => 'required',
             ]);
 
@@ -201,6 +227,13 @@ public function reviewerStore(Request $request)
                 return ResponseFormatter::error(null, $validator->errors(), 422);
             }
 
+            if ($denied = $this->reviewerGuard($request->id_proposal)) {
+                return $denied;
+            }
+
+            if (!is_dir(storage_path('app/temp_proposal_review'))) {
+                mkdir(storage_path('app/temp_proposal_review'), 0755, true);
+            }
 
             $tempFilename = Str::random(10) . '.pdf';
             $tempPath = storage_path('app/temp_proposal_review/' . $tempFilename);
@@ -215,11 +248,22 @@ public function reviewerStore(Request $request)
         }
     }
 
+    // Upload review & ACC: hanya reviewer proposal ini, dan belum di-ACC.
+    private function reviewerGuard($proposalId)
+    {
+        $proposal = $this->teacherProposal($proposalId, true);
+        if (!$proposal) {
+            return ResponseFormatter::error(null, 'Hanya reviewer proposal ini yang dapat mengunggah review.', 403);
+        }
+        if ($proposal->status == 'selesai') {
+            return ResponseFormatter::error(null, 'Proposal sudah di-ACC.', 409);
+        }
+        return null;
+    }
+
     public function download(Request $request)
     {
-        $id = $request->id;
-
-        $proposal = Proposal::whereId($id)->first();
+        $proposal = $this->teacherProposal($request->id, true) ?? abort(404);
         $skema = $proposal->skema;
 
         $data = array(
@@ -237,8 +281,7 @@ public function reviewerStore(Request $request)
 
     public function download2(Request $request)
     {
-        $id = $request->id;
-        $proposal = Proposal::whereId($id)->first();
+        $proposal = $this->teacherProposal($request->id, true) ?? abort(404);
         $periode = $proposal->period->tahun;
         $skema = $proposal->skema;
 
@@ -258,19 +301,12 @@ public function reviewerStore(Request $request)
 
     public function downloadProposal(Request $request)
     {
-        if (Str::isUuid($request->id)) {
-            $review = Review::where('type', 'teacher')->where('proposal_id', $request->id)->first();
-        }else {
-            $review = Review::where('id', $request->id)->first();
+        $review = Review::forDownload($request->id);
+        if (!$review || !$this->teacherProposal($review->proposal_id)) {
+            abort(404);
         }
-        if (!$review->file_url) {
-            $metadata = Storage::cloud()->getMetadata($review->file);
-            $download = Storage::cloud()->download($review->file, $metadata['basename']);
-            return $download;
-        } else {
-            $download = $review->file_url;
-            return redirect()->away($download);
-        }
+
+        return CloudStorage::downloadResponse($review);
     }
 
     public function exportBerita($data, $skema)

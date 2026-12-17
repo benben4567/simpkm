@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Major;
 use App\Models\User;
-use App\Models\Teacher;
 
 class ProfileController extends Controller
 {
@@ -30,9 +29,10 @@ class ProfileController extends Controller
       'no_hp' => 'required|digits_between:9,13'
     ]);
 
-    if ($request->input('id')) {
-      // update record
-      $teacher = Teacher::whereId($request->input('id'))->update([
+    // Selalu profil dosen yang login; `id` dari form diabaikan.
+    $teacher = Auth::user()->teacher;
+    if ($teacher) {
+      $teacher = $teacher->update([
         'major_id' => $request->input('major'),
         'nama' => $request->input('name'),
         'jk' => $request->input('jk'),
@@ -55,5 +55,7 @@ class ProfileController extends Controller
         ], 500);
       }
     }
+
+    return response()->json(['success' => false, 'msg' => 'Data dosen tidak ditemukan.', 'data' => ''], 404);
   }
 }

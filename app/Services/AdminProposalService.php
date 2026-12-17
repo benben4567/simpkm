@@ -81,20 +81,13 @@ class AdminProposalService
 
     public function delete($data)
     {
-        $proposal = Proposal::where('id', $data['id'])->first();
-
-        // delete file
-        $proposal = Proposal::whereId($data['id'])->first();
-
-        if ($proposal->file) {
-            Storage::cloud()->delete($proposal->file);
-        } else {
-            // if file not exist, delete from cloud storage
-            $filePath = $proposal->file_path;
-            if ($filePath) {
-                CloudStorage::deleteFile($filePath);
-            }
+        $proposal = Proposal::find($data['id']);
+        if (!$proposal) {
+            return false;
         }
+
+        // file proposal + semua file review (review ikut terhapus via cascade)
+        CloudStorage::deleteProposalFiles($proposal);
 
         // delete in pivot table
         $pivot = DB::table('proposal_student')->where('proposal_id', $data['id'])->delete();

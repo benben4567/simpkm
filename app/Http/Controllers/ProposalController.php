@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Period;
 use App\Models\Review;
+use App\Jobs\UploadReview;
+use App\Helpers\CloudStorage;
+use Illuminate\Support\Facades\Log;
 use App\Models\Teacher;
 use App\Models\Proposal;
 use Illuminate\Support\Str;
@@ -93,8 +96,8 @@ class ProposalController extends Controller
   public function review($id)
   {
 
-    $proposal = Proposal::whereId($id)->with('reviews.user')->first();
-    $periode = $proposal->period->first();
+    $proposal = Proposal::whereId($id)->with('reviews.user')->firstOrFail();
+    $periode = $proposal->period;
     $ketua = $proposal->ketua->first();
     $pembimbing = $proposal->pembimbing->first();
     $reviewer = $proposal->reviewer->first();
@@ -105,48 +108,22 @@ class ProposalController extends Controller
 
   public function reviewStore(Request $request)
   {
-    $validator = Validator::make($request->all(), [
-      'id-proposal' => 'required',
-      'deskripsi' => 'required',
-      'file' => 'required|file|max:5120',
-    ]);
-
-    if ($validator->fails()) {
-      return ResponseFormatter::error(null, $validator->errors(), 422);
-    }
-
-    $proposal = Proposal::find($request->input('id-proposal'));
-
-    // if exist upload and save to table
-    $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
-    $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
-
-    $file = Storage::cloud()->putFileAs($request->input('id-folder'), $request->file('file'), $filename);
-    $metadata = Storage::cloud()->getMetadata($file);
-    $id_file = $metadata['path'];
-
-    // simpan ke table proposal
-    $review = $proposal->reviews()->create([
-      'user_id' => auth()->user()->id,
-      'type' => auth()->user()->roles->pluck('name')[0],
-      'description' => $request->deskripsi,
-      'file' => $id_file
-    ]);
-
-    if ($review) {
-      return ResponseFormatter::success($review, 'Data Berhasil disimpan', 201);
-    } else {
-      return ResponseFormatter::error(null, 'Data Gagal disimpan', 500);
-    }
+    return $this->storeAdminReview($request, 0);
   }
 
   public function reviewAcc(Request $request)
   {
+    return $this->storeAdminReview($request, 1);
+  }
+
+  // Upload review/ACC admin lewat job yang sama dengan dosen (S3, file_path/file_url).
+  // Kolom reviews.type hanya teacher|student: review admin dicatat sebagai 'teacher' (tampil sebagai Hasil Review).
+  private function storeAdminReview(Request $request, $acc)
+  {
     $validator = Validator::make($request->all(), [
-      'id-proposal' => 'required',
-      'id-folder' => 'required',
-      'deskripsi' => 'nullable',
-      'file' => 'required|file|max:5120',
+      'id-proposal' => 'required|exists:proposals,id',
+      'deskripsi' => $acc ? 'nullable' : 'required',
+      'file' => 'required|file|mimes:pdf|max:5120',
     ]);
 
     if ($validator->fails()) {
@@ -154,35 +131,24 @@ class ProposalController extends Controller
     }
 
     $proposal = Proposal::find($request->input('id-proposal'));
+    if ($acc && $proposal->status == 'selesai') {
+      return ResponseFormatter::error(null, 'Proposal sudah di-ACC.', 409);
+    }
 
-    // if exist upload and save to table
-    $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
-    $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
-
-    $file = Storage::cloud()->putFileAs($request->input('id-folder'), $request->file('file'), $filename);
-    $metadata = Storage::cloud()->getMetadata($file);
-    $id_file = $metadata['path'];
-
-    // simpan ke table review
-    $review = $proposal->reviews()->create([
-      'user_id' => auth()->user()->id,
-      'type' => auth()->user()->roles->pluck('name')[0],
-      'description' => $request->deskripsi,
-      'file' => $id_file,
-      'acc' => 1
-    ]);
-
-    // simpan ke table proposal
-    $acc = $proposal->update([
-      'file' => $id_file,
-      'status' => 'selesai'
-    ]);
-
-    if ($review) {
-      return ResponseFormatter::success($review, 'Data Berhasil disimpan', 201);
-    } else {
+    try {
+      UploadReview::dispatchSync(
+        ['id' => auth()->id(), 'roles' => 'teacher'],
+        CloudStorage::toTemp($request->file('file')),
+        $proposal->id,
+        $request->input('deskripsi'),
+        $acc
+      );
+    } catch (\Exception $e) {
+      Log::error('Admin ProposalController@storeAdminReview: ' . $e->getMessage());
       return ResponseFormatter::error(null, 'Data Gagal disimpan', 500);
     }
+
+    return ResponseFormatter::success($proposal->reviews()->latest()->first(), 'Data Berhasil disimpan', 201);
   }
 
   public function nilai(Request $request)
@@ -246,19 +212,12 @@ class ProposalController extends Controller
 
   public function download(Request $request)
   {
-    if ($request->file) {
-        $review = Review::where('file', $request->file)->first();
-    }else{
-        $review = Review::where('id', $request->id)->first();
-    }
-    if (!$review->file_url) {
-        $metadata = Storage::cloud()->getMetadata($review->file);
-        $download = Storage::cloud()->download($review->file, $metadata['basename']);
-        return $download;
-    } else {
-        $download = $review->file_url;
-        return redirect()->away($download);
-    }
+    // ?file= dipertahankan untuk link lama; tombol baru memakai ?id= (ID review atau UUID proposal).
+    $review = $request->file
+      ? Review::where('file', $request->file)->first()
+      : Review::forDownload($request->id);
+
+    return $review ? CloudStorage::downloadResponse($review) : abort(404);
   }
 
   public function downloadForm(Request $request)

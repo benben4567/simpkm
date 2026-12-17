@@ -17,8 +17,7 @@ class Admin
     public function handle($request, Closure $next)
     {
       if (Auth::user()) {
-        $role = Auth::user()->roles->pluck('name')[0];
-        if ($role != 'admin') {
+        if (!Auth::user()->hasRole('admin')) {
           return abort(403);
         }
         return $next($request);
