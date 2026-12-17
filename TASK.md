@@ -96,7 +96,7 @@ Data lokal (salinan production): **381 dari 510 akun** masih berpassword = usern
 - [x] Pesan error redirect tampil sebagai popup di semua halaman (sebelumnya pesan "file tidak tersedia" tidak pernah terlihat di halaman review)
 - [x] Keamanan (review otomatis commit Tahap 1–3): hapus usulan dengan `id[]` array bisa menghapus proposal orang lain → helper akses menolak non-string & destroy memakai model terotorisasi; admin menonaktifkan akun pending tidak bisa dibatalkan lewat link aktivasi
 - [x] Test: `tests/Feature/BrokenFeaturesTest.php` (+ tambahan di StudentProposalAccessTest, AdminAccountTest)
-- [ ] **Keputusan:** (folder `~/Downloads/template` 3 Mar 2025 = isi `public/template` yang sama, tidak ada template skema baru) 5 skema tanpa template Form Penilaian — PKM-RE (40 proposal), PKM-GFT (8), PKM-RSH (7), PKM-KI (3), PKM-VGK (1). Sekarang tampil pesan "Template … belum tersedia". Sediakan `public/template/<SKEMA>.rtf`, atau tentukan pemetaan ke template lama (mis. RE/RSH → PKM-R?)
+- [x] Keputusan 2026-12-17: template hanya yang ada di `public/template`. Skema PKM-RE, PKM-GFT, PKM-RSH, PKM-KI, PKM-VGK belum punya template Form Penilaian → tampil pesan "Template … belum tersedia". Cukup tambahkan `public/template/<SKEMA>.rtf` bila template dibuat (placeholder: [KETUA] [NIM] [PRODI] [EMAIL] [PENDAMPING] [JUDUL] [REVIEWER])
 - [ ] Sisa null-safety kecil di admin (`AdminProposalService@update/nilai` sudah terlindungi validasi; `checkNim` admin bila kode prodi Siakad tidak ada di tabel majors)
 
 ## Tahap 5 — Konfigurasi & deploy production (dicek manual, nilai production tidak terlihat dari repo)
@@ -123,7 +123,7 @@ Urutan deploy hasil Tahap 1–3:
 - [x] `laravel/dusk` dihapus (satu-satunya test browser tidak cocok dengan form login: field `email` vs `username`, tidak pernah bisa lolos); import tak terpakai dibersihkan
 - [ ] `scopeLolos` — tunggu Tahap 8 (fitur seleksi internal)
 
-## Tahap 7 — Upgrade Laravel (proyek tersendiri)
+## Tahap 7 — Upgrade Laravel (proyek tersendiri, SETELAH deploy Tahap 1–6 stabil)
 
 - [ ] Laravel 8 (EOL, 169 advisory `composer audit`) → 9 → 10 → 11
 - [ ] Ganti/hapus paket penghambat: `fideloper/proxy`, `fruitcake/laravel-cors`, `laravel/legacy-factories`, `facade/ignition`, `fzaninotto/faker`, `nao-pon/flysystem-google-drive`, `league/flysystem-aws-s3-v3 ^1`, `spatie/laravel-backup ^7`, `novay/laravel-word-template`, `laravel-mix 5`
