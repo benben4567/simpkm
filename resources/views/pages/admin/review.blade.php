@@ -3,94 +3,141 @@
 <div class="main-content">
   <section class="section">
     <div class="section-header">
+      <div class="section-header-back">
+        <a href="{{ route('usulan.index') }}" class="btn btn-icon btn-light" aria-label="Kembali ke daftar usulan"><i class="fas fa-arrow-left"></i></a>
+      </div>
       <h1>Detail Proposal</h1>
     </div>
+    @php
+      $lastReview = $proposal->reviews->last();
+      $isAcc = optional($lastReview)->acc == 1;
+      $totalTim = ($ketua ? 1 : 0) + count($anggota);
+    @endphp
     <div class="section-body">
-      <div class="row">
-        <div class="col-12">
-          <div class="card">
+      <div class="detail-grid">
+        <div class="col-main">
+          <div class="card area-info">
             <div class="card-body">
-              <dl class="row">
-                <dt class="col-sm-3">Skema</dt>
-                <dd class="col-sm-9">: {{ $proposal->skema }}</dd>
+              <div class="d-flex flex-wrap" style="gap: 6px;">
+                <span class="role-pill">{{ $proposal->skema }}</span>
+                <span class="status-pill {{ $proposal->status }}">{{ $proposal->status ?: '-' }}</span>
+                @if ($isAcc)
+                  <span class="status-pill selesai">ACC</span>
+                @endif
+              </div>
+              <h2 class="proposal-title">{{ $proposal->judul }}</h2>
+              <div class="meta-inline">
+                <span><i class="far fa-calendar"></i> Diusulkan {{ $proposal->created_at ? $proposal->created_at->isoFormat('D MMMM Y') : '-' }}</span>
+                @if ($periode)
+                  <span><i class="far fa-clock"></i> Periode {{ $periode->tahun }}</span>
+                @endif
+                <span><i class="far fa-comments"></i> {{ max($proposal->reviews->count() - 1, 0) }} aktivitas review</span>
+              </div>
+              <div class="progress-wrap">
+                @include('pages.student.partials.progress-steps', ['status' => $proposal->status])
+              </div>
+            </div>
+          </div>
 
-                <dt class="col-sm-3">Judul</dt>
-                <dd class="col-sm-9">: {{ $proposal->judul }}</dd>
+          <div class="card area-history">
+            <div class="card-header">
+              <h4>Riwayat Review</h4>
+            </div>
+            <div class="card-body">
+              <ul class="timeline compact">
+                @foreach ($proposal->reviews as $review)
+                  @php
+                    if ($loop->first) { $kind = 'system'; $who = 'Sistem'; $icon = 'fa-inbox'; $label = 'Proposal Usulan'; }
+                    elseif ($review->type == 'student') { $kind = 'student'; $who = 'Tim Pengusul'; $icon = 'fa-users'; $label = 'Hasil Revisi'; }
+                    else { $kind = 'teacher'; $who = optional($review->user)->name ?? 'Reviewer'; $icon = 'fa-user-edit'; $label = 'Hasil Review'; }
+                    if ($review->acc == 1) { $kind = 'acc'; $icon = 'fa-check'; }
+                    $created = \Carbon\Carbon::parse($review->created_at);
+                  @endphp
+                  <li>
+                    <div class="t-ico {{ $kind }}"><i class="fas {{ $icon }}"></i></div>
+                    <div class="t-body">
+                      <div class="t-head">
+                        <b>{{ $who }}</b>
+                        @if ($review->acc == 1)<span class="status-pill selesai">ACC</span>@endif
+                        <span class="date" title="{{ $created->translatedFormat('d F Y, H:i:s') }}">{{ $created->translatedFormat('d M Y, H:i') }} &middot; {{ $created->diffForHumans() }}</span>
+                      </div>
+                      @if (trim((string) $review->description) !== '')
+                        <p>{{ $review->description }}</p>
+                      @else
+                        <p class="empty">Tidak ada keterangan.</p>
+                      @endif
+                      {{-- Selalu lewat route unduh (signed URL): file S3 private, file_url langsung = AccessDenied --}}
+                      <a class="file-link" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" rel="noopener">
+                        <i class="fas fa-file-pdf"></i> {{ $label }} <i class="fas fa-external-link-alt ext"></i>
+                      </a>
+                    </div>
+                  </li>
+                @endforeach
+              </ul>
+            </div>
+          </div>
 
-                <dt class="col-sm-3">Pembimbing</dt>
-                <dd class="col-sm-9">: {{ $pembimbing->nama }}</dd>
+        </div>
 
-                <dt class="col-sm-3">Ketua</dt>
-                <dd class="col-sm-9">: {{ $ketua->nama." (".$ketua->nim.")" }}</dd>
-
-                <dt class="col-sm-3">Anggota</dt>
-                <dd class="col-sm-9">:
-                  @foreach ($anggota as $ang)
-                    <span class="badge badge-primary">{{ $ang['nama']." (".$ang['nim'].")" }}</span>
-                  @endforeach
-                </dd>
-
-                <dt class="col-sm-3">Reviewer</dt>
-                <dd class="col-sm-9">: {{ $reviewer->nama ?? "" }}</dd>
-              </dl>
-
+        <div class="col-side">
+          <div class="card area-status">
+            <div class="card-body">
+              <div class="status-box {{ $isAcc ? 'ok' : 'wait' }}">
+                <i class="fas {{ $isAcc ? 'fa-check-circle' : 'fa-hourglass-half' }}"></i>
+                <div>
+                  <b>{{ $isAcc ? 'Proposal sudah ACC' : 'Belum ACC' }}</b>
+                  <span>{{ $isAcc ? 'Diterima ' . \Carbon\Carbon::parse($lastReview->created_at)->translatedFormat('d F Y') : 'Proses review masih berjalan.' }}</span>
+                </div>
+              </div>
               @if ($proposal->reviews->last()->acc == 1)
-                <a type="button" class="btn btn-danger" href="{{ route('usulan.download', ['id' => $proposal->id]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
+                <a type="button" class="btn btn-primary btn-block" href="{{ route('usulan.download', ['id' => $proposal->id]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-1"></i> Download Proposal ACC</a>
               @else
                 @if (!auth()->user()->getRoleNames()->first() == 'admin' )
                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload"></i> Hasil Review</button>
                 <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAcc"><i class="fas fa-clipboard-check"></i> Acc Proposal</button>
+                @else
+                <p class="side-note mb-0"><i class="fas fa-hourglass-half mr-1"></i> Menunggu ACC dari reviewer.</p>
                 @endif
 
               @endif
-              {{-- <button type="button" class="btn btn-info btn-form"><i class="fas fa-file-word"></i> Form Penilaian</button> --}}
-              {{-- <button type="button" class="btn btn-info btn-berita"><i class="fas fa-file-word"></i> Berita Acara</button> --}}
             </div>
           </div>
-        </div>
-      </div>
-      <h2 class="section-title">Riwayat Review</h2>
-      <div class="row">
-        <div class="col-12">
-          <div class="activities">
-            @foreach ($proposal->reviews as $review )
-              <div class="activity">
-                <div class="activity-icon bg-primary text-white shadow-primary">
-                  @if ($loop->first)
-                    <i class="fas fa-robot"></i>
-                  @elseif ($review->type == 'student')
-                    <i class="fas fa-users"></i>
-                  @elseif ($review->type == 'teacher')
-                    <i class="fas fa-user-edit"></i>
-                  @endif
-                </div>
-                <div class="activity-detail w-100">
-                  <div class="mb-2">
-                    <span class="text-job text-primary">{{ \Carbon\Carbon::parse($review->created_at)->diffForHumans() }}</span>
-                    <span class="bullet"></span>
-                    @if ($loop->first)
-                      <span class="text-job" style="text-transform: none; font-size: 12px;">Sistem</span>
-                    @elseif ($review->type == 'student')
-                      <span class="text-job" style="text-transform: none; font-size: 12px;">{{ __('Tim Pengusul') }}</span>
-                    @elseif ($review->type == 'teacher')
-                      <span class="text-job" style="text-transform: none; font-size: 12px;">{{ $review->user->name }}</span>
-                    @endif
-                    <div class="float-right">
-                      <span class="text-job">{{ \Carbon\Carbon::parse($review->created_at)->translatedFormat('d F Y | H:i:s') }}</span>
-                    </div>
-                  </div>
-                  <p style="line-height: 20px">{{ $review->description }}</p>
-                  @if ($loop->first)
-                  {{-- Selalu lewat route unduh (signed URL): file S3 private, file_url langsung = AccessDenied --}}
-                  <a class="btn btn-primary mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Proposal Usulan</a>
-                  @elseif ($review->type == 'student')
-                  <a class="btn btn-info mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Hasil Revisi</a>
-                  @elseif ($review->type == 'teacher')
-                  <a class="btn btn-success mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Hasil Review</a>
+
+          <div class="card area-dosen">
+            <div class="card-header"><h4>Dosen</h4></div>
+            <div class="card-body">
+              <ul class="people-list">
+                <li>
+                  <span class="av {{ $pembimbing ? '' : 'muted' }}">{{ $pembimbing ? initials($pembimbing->nama) : '-' }}</span>
+                  <div><b>{{ $pembimbing->nama ?? 'Belum ditentukan' }}</b><small>Pembimbing</small></div>
+                </li>
+                <li>
+                  <span class="av alt {{ $reviewer ? '' : 'muted' }}">{{ $reviewer ? initials($reviewer->nama) : '-' }}</span>
+                  <div><b>{{ $reviewer->nama ?? 'Belum ditentukan' }}</b><small>Reviewer</small></div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card area-tim">
+            <div class="card-header"><h4>Tim Pengusul <span class="count">{{ $totalTim }}</span></h4></div>
+            <div class="card-body">
+              <ul class="people-list">
+                @if ($ketua)
+                  <li>
+                    <span class="av">{{ initials($ketua->nama) }}</span>
+                    <div><b>{{ $ketua->nama }}</b><small>{{ $ketua->nim }}</small></div>
+                    <span class="tag-ketua"><i class="fas fa-crown"></i> Ketua</span>
+                  </li>
                 @endif
-                </div>
-              </div>
-            @endforeach
+                @foreach ($anggota as $ang)
+                  <li>
+                    <span class="av alt">{{ initials($ang['nama']) }}</span>
+                    <div><b>{{ $ang['nama'] }}</b><small>{{ $ang['nim'] }}</small></div>
+                  </li>
+                @endforeach
+              </ul>
+            </div>
           </div>
         </div>
       </div>

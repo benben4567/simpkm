@@ -566,3 +566,78 @@ body.sidebar-mini .main-footer { padding-left: 95px; }
     .section .section-header { flex-wrap: wrap; gap: 10px; padding: 16px 18px; }
     .section .section-header h1 { font-size: 1.2rem; }
 }
+
+/* --------------------------------------------------------------------------
+   Halaman detail proposal (review admin)
+   Skala teks: judul 1rem/700 · isi .875rem · meta .8rem · label .72rem
+   -------------------------------------------------------------------------- */
+.proposal-title { font-size: 1rem; font-weight: 700; line-height: 1.6; letter-spacing: 0; color: var(--dash-text); margin: 12px 0 8px; }
+.meta-inline { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .8rem; color: var(--dash-muted); }
+.meta-inline i { margin-right: 5px; color: #a3aac4; width: 12px; text-align: center; }
+.progress-wrap { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--dash-border); }
+.progress-wrap .progress-steps .ps { font-size: .78rem; }
+
+.card-header h4 .count {
+    display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; margin-left: 6px;
+    border-radius: 999px; background: #eef1f8; color: var(--dash-muted); font-size: .72rem; font-weight: 700; vertical-align: middle;
+}
+
+/* Panel status + aksi */
+.status-box { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; margin-bottom: 14px; }
+.status-box > i { font-size: 1.4rem; flex-shrink: 0; }
+.status-box b { display: block; font-size: .9rem; color: var(--dash-text); }
+.status-box span { display: block; font-size: .8rem; color: var(--dash-muted); margin-top: 1px; }
+.status-box.ok { background: rgba(22,163,74,.08); }
+.status-box.ok > i { color: #16a34a; }
+.status-box.wait { background: rgba(245,158,11,.1); }
+.status-box.wait > i { color: #d97706; }
+.side-note { font-size: .8rem; color: var(--dash-muted); }
+
+/* Daftar orang ringkas (kolom samping) */
+.people-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.people-list li { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.people-list .av {
+    width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0; display: grid; place-items: center;
+    font-weight: 800; font-size: .75rem; color: #fff; background: var(--gradient);
+}
+.people-list .av.alt { background: linear-gradient(135deg, var(--pink), #7c3aed); }
+.people-list .av.muted { background: #eef1f8; color: var(--dash-muted); }
+.people-list li > div { min-width: 0; flex: 1; }
+.people-list b { display: block; font-size: .85rem; font-weight: 600; color: var(--dash-text); line-height: 1.35; overflow-wrap: anywhere; }
+.people-list small { display: block; font-size: .75rem; color: var(--dash-muted); margin-top: 1px; }
+.tag-ketua { flex-shrink: 0; font-size: .7rem; font-weight: 700; color: #b45309; background: rgba(245,158,11,.14); padding: 3px 8px; border-radius: 999px; }
+.tag-ketua i { font-size: .65rem; }
+
+/* Timeline versi ringkas (di dalam card) */
+.timeline.compact::before { left: 17px; }
+.timeline.compact li { grid-template-columns: 36px 1fr; gap: 14px; padding-bottom: 18px; }
+.timeline.compact .t-ico { width: 36px; height: 36px; border-radius: 11px; font-size: .8rem; box-shadow: 0 0 0 4px #fff; }
+.timeline.compact .t-body { padding: 0 0 18px; border: 0; border-bottom: 1px solid var(--dash-border); border-radius: 0; box-shadow: none; background: transparent; }
+.timeline.compact li:last-child .t-body { border-bottom: 0; padding-bottom: 0; }
+.timeline.compact .t-head { margin-bottom: 4px; padding-top: 7px; }
+.timeline.compact .t-head b { font-size: .85rem; }
+.timeline.compact .t-head .date { font-size: .75rem; }
+.timeline.compact .t-body p { font-size: .85rem; line-height: 1.6; margin-bottom: 10px; color: #3f4766; }
+.timeline.compact .t-body p.empty { color: #a3aac4; }
+.file-link {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px;
+    background: #f4f6fb; border: 1px solid var(--dash-border); color: var(--dash-text) !important;
+    font-size: .8rem; font-weight: 600; text-decoration: none !important; transition: border-color .2s, background .2s;
+}
+.file-link > i.fa-file-pdf { color: #ef4444; }
+.file-link .ext { font-size: .65rem; color: #a3aac4; }
+.file-link:hover { border-color: rgba(79,124,255,.4); background: rgba(79,124,255,.05); }
+
+/* Grid halaman detail: desktop 2 kolom, HP urut info → status → riwayat → dosen → tim */
+.detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.detail-grid .col-main, .detail-grid .col-side { min-width: 0; }
+@media (max-width: 991.98px) {
+    .detail-grid { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .detail-grid .card { width: 100%; }
+    .detail-grid .col-main, .detail-grid .col-side { display: contents; }
+    .detail-grid .area-info { order: 1; }
+    .detail-grid .area-status { order: 2; }
+    .detail-grid .area-history { order: 3; }
+    .detail-grid .area-dosen { order: 4; }
+    .detail-grid .area-tim { order: 5; }
+}

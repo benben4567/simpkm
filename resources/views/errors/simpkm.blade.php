@@ -13,7 +13,7 @@
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
 
     {{-- Sengaja tanpa JS/library; hanya CSS statis, agar tetap tampil walau aplikasi sedang bermasalah. --}}
-    <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') . '?v=' . @filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
 
     <style>
         /* Penyesuaian khusus halaman ini (tema dasar: public/css/theme.css) */

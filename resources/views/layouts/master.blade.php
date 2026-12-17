@@ -28,8 +28,8 @@
     <link rel="stylesheet" href="{{ asset('vendor/stisla/css/components.css') }}">
 
     <!-- Tema SIMPKM (harus setelah Stisla) -->
-    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/theme.css') . '?v=' . @filemtime(public_path('css/theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') . '?v=' . @filemtime(public_path('css/dashboard.css')) }}">
 </head>
 
 <body>
@@ -194,7 +194,7 @@
 
     <!-- Template JS File -->
     <script src="{{ asset('vendor/stisla/js/scripts.js') }}"></script>
-    <script src="{{ asset('js/dashboard.js') }}"></script>
+    <script src="{{ asset('js/dashboard.js') . '?v=' . @filemtime(public_path('js/dashboard.js')) }}"></script>
 
     <!-- Page Specific JS File -->
     <script>
