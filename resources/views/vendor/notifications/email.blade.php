@@ -43,8 +43,8 @@
 @if (! empty($salutation))
 {{ $salutation }}
 @else
-@lang('Regards'),<br>
-{{ config('app.name') }}
+Salam hangat,<br>
+Tim {{ config('app.name') }}
 @endif
 
 {{-- Subcopy --}}

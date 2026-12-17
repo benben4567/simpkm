@@ -90,7 +90,7 @@ return [
     */
 
     'markdown' => [
-        'theme' => 'default',
+        'theme' => 'simpkm', // resources/views/vendor/mail/html/themes/simpkm.css
 
         'paths' => [
             resource_path('views/vendor/mail'),
