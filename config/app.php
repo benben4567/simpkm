@@ -1,6 +1,5 @@
 <?php
 
-use Codedge\Fpdf\FpdfServiceProvider;
 
 return [
 
@@ -166,8 +165,6 @@ return [
         /*
          * Package Service Providers...
          */
-        Codedge\Fpdf\FpdfServiceProvider::class,
-        Novay\WordTemplate\WordTemplateServiceProvider::class,
         Spatie\Permission\PermissionServiceProvider::class,
         /*
          * Application Service Providers...
@@ -210,7 +207,6 @@ return [
         'Event' => Illuminate\Support\Facades\Event::class,
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
         'File' => Illuminate\Support\Facades\File::class,
-        'Fpdf' => Codedge\Fpdf\Facades\Fpdf::class,
         'Gate' => Illuminate\Support\Facades\Gate::class,
         'Hash' => Illuminate\Support\Facades\Hash::class,
         'Http' => Illuminate\Support\Facades\Http::class,
@@ -232,7 +228,6 @@ return [
         'URL' => Illuminate\Support\Facades\URL::class,
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View' => Illuminate\Support\Facades\View::class,
-        'WordTemplate' => Novay\WordTemplate\Facade::class,
 
     ],
 
