@@ -81,11 +81,8 @@
                   </div>
                   <p style="line-height: 20px">{{ $review->description }}</p>
                   @if ($loop->first)
-                   @if ($review->file_url)
-                      <a class="btn btn-primary mt-3" href="{{ $review->file_url }}" target="_blank" role="button"><i class="fas fa-download"></i> Proposal Usulan</a>
-                   @else
-                      <a class="btn btn-primary mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Proposal Usulan</a>
-                   @endif
+                  {{-- Selalu lewat route unduh (signed URL): file S3 private, file_url langsung = AccessDenied --}}
+                  <a class="btn btn-primary mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Proposal Usulan</a>
                   @elseif ($review->type == 'student')
                   <a class="btn btn-info mt-3" href="{{ route('usulan.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Hasil Revisi</a>
                   @elseif ($review->type == 'teacher')

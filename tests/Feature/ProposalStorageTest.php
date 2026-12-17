@@ -203,6 +203,27 @@ class ProposalStorageTest extends TestCase
         $this->assertSame([], Storage::disk('s3')->allFiles());
     }
 
+    public function test_view_tidak_menautkan_file_url_langsung()
+    {
+        // File S3 private: link langsung ke file_url ditolak cloudhost (AccessDenied). Unduh harus lewat route (signed URL).
+        $files = array_merge(glob(resource_path('views/pages/*/*.blade.php')), glob(resource_path('views/pages/*/*/*.blade.php')));
+        foreach ($files as $f) {
+            $this->assertDoesNotMatchRegularExpression('/href="\{\{\s*\$[a-z]+->file_url/', file_get_contents($f), $f);
+        }
+    }
+
+    public function test_admin_unduh_proposal_usulan_lewat_signed_url()
+    {
+        $t = $this->dosen->teacher()->create(['nidn' => 'd1', 'nama' => 'Dosen', 'major_id' => $this->ketua->student->major_id]);
+        $this->proposal->teachers()->attach($t->id, ['jabatan' => 'Pembimbing']);
+        $this->proposal->teachers()->attach($t->id, ['jabatan' => 'reviewer']);
+        $this->review(['file_path' => 'simpkm/2024/review/legacy/a.pdf', 'file_url' => 'https://bucket/simpkm/2024/review/legacy/a.pdf']);
+        $html = $this->actingAs($this->admin)->get('/admin/usulan/review/' . $this->proposal->id)->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('href="https://bucket/', $html);
+        $this->assertStringContainsString(route('usulan.download', ['id' => Review::first()->id]), $html);
+    }
+
     public function test_unduh_memilih_review_acc_dan_file_hilang_diberi_pesan()
     {
         $awal = $this->review(['file' => 'awal.pdf', 'created_at' => now()->subDays(2)]);
