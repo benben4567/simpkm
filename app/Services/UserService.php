@@ -43,88 +43,21 @@ class UserService
         return $user;
     }
 
-    public function store($data)
-    {
-        $role = $data['role'];
-        try {
-            DB::transaction(function () use ($data, $role) {
-                $user = User::create([
-                    'name' => $data['name'],
-                    'email' => $data['email'],
-                    'email_verified_at' => now(),
-                    'password' => $data['password'],
-                    'role' => $data['role'],
-                ]);
-
-                if ($role == 'student') {
-                    $user->student()->create([
-                        'nim' => $data['nim'],
-                        'major_id' => $data['major'],
-                        'nama' => $data['name'],
-                        'tempat_lahir' => $data['tempat'],
-                        'tgl_lahir' => $data['tgl'],
-                        'no_hp' => $data['no_hp'],
-                        'jk' => $data['jk']
-                    ]);
-                } elseif ($role == 'teacher') {
-                    $user->teacher()->create([
-                        'nidn' => $data['nidn'],
-                        'major_id' => $data['major'],
-                        'nama' => $data['name'],
-                        'tempat_lahir' => $data['tempat'],
-                        'tgl_lahir' => $data['tgl'],
-                        'no_hp' => $data['no_hp'],
-                        'jk' => $data['jk']
-                    ]);
-                }
-            });
-        } catch (\Throwable $th) {
-            $res = [
-                'success' => false,
-                'data' => null,
-                'msg' => $th,
-                'code' => 500
-            ];
-
-            return $res;
-        }
-
-        switch ($role) {
-            case 'admin':
-                $data = User::whereRole('admin')->get();
-                break;
-            case 'student':
-                $data = User::whereRole('student')->get();
-                break;
-            case 'teacher':
-                $data = User::whereRole('teacher')->get();
-                break;
-            default:
-                $data = null;
-                break;
-        }
-
-        $res = [
-            'success' => true,
-            'data' => $data,
-            'msg' => 'Data berhasil disimipan',
-            'code' => 201
-        ];
-
-        return $res;
-    }
-
     public function update($data, $role)
     {
-        $user = User::whereId($data['id'])->first();
+        $user = User::whereId($data['id'] ?? null)->first();
+        if (!$user) {
+            return ['success' => false, 'data' => null, 'msg' => 'Data tidak ditemukan', 'code' => 404];
+        }
 
-        if ($data['password']) {
+        if (!empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
             $user->update($data);
         } else {
-            if ($user->role == 'admin') {
-                $admin = User::where('role', 'admin')->where('status', 'aktif')->count();
-                if ($admin < 2 && $data['status'] == "nonaktif") {
+            // Role dikelola spatie (tidak ada kolom users.role): cek lewat hasRole.
+            if ($user->hasRole('admin')) {
+                $admin = User::role('admin')->where('status', 'aktif')->count();
+                if ($admin < 2 && $user->status == 'aktif' && ($data['status'] ?? null) == "nonaktif") {
                     $res = [
                         'success' => false,
                         'data' => null,
@@ -185,7 +118,7 @@ class UserService
                     ->select('users.*', 'teachers.nama', 'teachers.nidn', 'majors.*')
                     ->get();
             } else {
-                $user = User::whereRole($role)->get();
+                $user = User::role($role)->get();
             }
 
             $res = [
@@ -212,43 +145,45 @@ class UserService
 
     public function showSim($id)
     {
-        $user = User::whereId($id)->first();
-        $student = DB::table('students')->select('username_sim', 'password_sim')->where('user_id', $user->id)->first();
+        $student = optional(User::role('student')->find($id))->student;
+        if (!$student) {
+            return ['success' => false, 'data' => null, 'msg' => 'Data tidak ditemukan', 'code' => 404];
+        }
 
-        if ($user) {
-            if ($student->username_sim) {
-                return [
-                    'success' => true,
-                    'data' => $student,
-                    'msg' => 'Data ditemukan',
-                    'code' => 200
-                ];
-            } else {
-                return [
-                    'success' => true,
-                    'data' => [
-                        'username_sim' => '072026' . $user->student->nim
-                    ],
-                    'msg' => 'Data belum dibuat',
-                    'code' => 200
-                ];
-            }
-        } else {
+        if ($student->username_sim) {
             return [
-                'success' => false,
-                'data' => null,
-                'msg' => 'Data tidak ditemukan',
-                'code' => 404
+                'success' => true,
+                'data' => ['username_sim' => $student->username_sim, 'password_sim' => $student->password_sim],
+                'msg' => 'Data ditemukan',
+                'code' => 200
             ];
         }
+
+        return [
+            'success' => true,
+            'data' => ['username_sim' => '072026' . $student->nim],
+            'msg' => 'Data belum dibuat',
+            'code' => 200
+        ];
     }
 
     public function updateSim($data)
     {
-        $user = User::findOrFail($data['id']);
-        $user->student->username_sim = $data['username_sim'];
-        $user->student->password_sim = $data['password_sim'];
-        $user->student->save();
+        $validator = \Illuminate\Support\Facades\Validator::make($data, [
+            'id' => 'required',
+            'username_sim' => 'required|string|max:100',
+            'password_sim' => 'required|string|max:100',
+        ]);
+        if ($validator->fails()) {
+            return ['success' => false, 'data' => $validator->errors(), 'msg' => 'Data tidak valid', 'code' => 422];
+        }
+
+        $student = optional(User::role('student')->find($data['id']))->student;
+        if (!$student) {
+            return ['success' => false, 'data' => null, 'msg' => 'Data tidak ditemukan', 'code' => 404];
+        }
+
+        $student->update(['username_sim' => $data['username_sim'], 'password_sim' => $data['password_sim']]);
 
         return [
             'success' => true,

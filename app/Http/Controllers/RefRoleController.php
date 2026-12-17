@@ -52,8 +52,13 @@ class RefRoleController extends Controller
             return ResponseFormatter::error(null, $validator->errors(), 422);
         }
 
+        $role = Role::find($request->id);
+        // Middleware & kode mengecek nama role ini secara langsung; mengganti namanya mengunci semua pengguna.
+        if (in_array($role->name, ['admin', 'student', 'teacher'])) {
+            return ResponseFormatter::error(null, 'Role bawaan sistem tidak dapat diubah.', 422);
+        }
+
         try {
-            $role = Role::find($request->id);
             $role->update(['name' => strtolower($request->name)]);
             return ResponseFormatter::success($role, 'Role berhasil diperbarui');
         } catch (\Exception $e) {

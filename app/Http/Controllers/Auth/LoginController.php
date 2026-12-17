@@ -57,4 +57,12 @@ class LoginController extends Controller
     {
         return 'username';
     }
+
+    // Akun lama berpassword default (= username/NIM/NIDN): wajib ganti password sebelum memakai sistem.
+    protected function authenticated(Request $request, $user)
+    {
+        if (\Illuminate\Support\Facades\Hash::check($user->username, $user->password)) {
+            $request->session()->put('must_change_password', true);
+        }
+    }
 }

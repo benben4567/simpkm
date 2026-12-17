@@ -13,7 +13,7 @@
                         <form action="{{ route('teacher.store') }}" method="post" autocomplete="off" id="form-teacher">
                             <div class="card-body">
                                 <div class="alert alert-info" role="alert">
-                                    <strong>Perhatian!</strong> Akun dosen akan dibuat secara otomatis dengan username dan password berupa NIDN/NIDK.
+                                    <strong>Perhatian!</strong> Akun dosen dibuat dengan username = NIDN/NIDK. Link aktivasi dikirim ke email dosen untuk membuat password sendiri (berlaku 3 hari).
                                 </div>
                                 <div class="row">
                                     <div class="col-lg-12">

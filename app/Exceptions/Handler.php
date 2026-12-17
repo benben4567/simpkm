@@ -50,6 +50,16 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        if ($exception instanceof \Illuminate\Http\Exceptions\ThrottleRequestsException) {
+            $headers = $exception->getHeaders();
+            $seconds = $headers['Retry-After'] ?? 60;
+            $message = "Terlalu banyak percobaan. Silahkan coba lagi dalam {$seconds} detik.";
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 429, $headers)
+                : back()->withInput($request->except('password', 'password_confirmation'))->with('error', $message);
+        }
+
         return parent::render($request, $exception);
     }
 }

@@ -13,9 +13,8 @@
                         <form action="{{ route('student.store') }}" method="post" autocomplete="off" id="form-student">
                             <div class="card-body">
                                 <div class="alert alert-info" role="alert">
-                                    <strong>Perhatian!</strong> Akun mahasiswa akan dibuat secara otomatis dengan username dan password yang sama dengan SIAKAD.
+                                    <strong>Perhatian!</strong> Akun mahasiswa dibuat dengan username = NIM. Link aktivasi dikirim ke email mahasiswa untuk membuat password sendiri (berlaku 3 hari).
                                 </div>
-                                <input type="hidden" name="password">
                                 <div class="row">
                                     <div class="col-lg-12">
                                         <div class="row">

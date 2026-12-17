@@ -25,6 +25,8 @@ Route::get('/home', 'HomeController@index')->name('home');
 Route::post('/change-password', 'HomeController@changePassword')->name('change-password');
 
 Route::post('/register/check-nim', 'Auth\RegisterController@checkNim')->name('register.check-nim');
+Route::get('/register/activate/{id}/{hash}', 'Auth\RegisterController@showActivate')->name('register.activate');
+Route::post('/register/activate/{id}/{hash}', 'Auth\RegisterController@activate');
 
 Route::group(['middleware' => ['admin'], 'prefix' => 'admin'], function () {
     Route::get('/home/recap/{tahun}', ['as' => 'home.recap', 'uses' => 'HomeController@recap']);

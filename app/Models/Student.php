@@ -12,6 +12,11 @@ class Student extends Model
     
     protected $fillable = ['major_id', 'nim', 'nama', 'tempat_lahir', 'tgl_lahir', 'no_hp', 'jk', 'username_sim', 'password_sim'];
 
+    // Disimpan terenkripsi (APP_KEY); tampilan tetap menerima nilai asli.
+    protected $casts = ['password_sim' => 'encrypted'];
+
+    protected $hidden = ['password_sim'];
+
     public function user()
     {
       return $this->belongsTo(User::class);

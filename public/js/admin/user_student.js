@@ -110,7 +110,6 @@ $(document).ready(function () {
                     $("input[name=tempat]").val(response.data.tempat_lahir);
                     $("input[name=tgl]").val(response.data.tanggal_lahir);
                     $("select[name=jk]").val(response.data.jk).selectric('refresh');
-                    $("input[name=password]").val(response.data.password);
                     
                 },
                 error: function (xhr) {

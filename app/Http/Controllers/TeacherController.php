@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseFormatter;
 use App\Models\User;
+use App\Services\AccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -11,14 +12,14 @@ use Illuminate\Support\Facades\Validator;
 
 class TeacherController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request, AccountService $accounts)
     {
         try {
             $validator = Validator::make($request->all(), [
                 'nidn' => 'required|numeric|unique:teachers,nidn',
                 'name' => 'required|string',
                 'major' => 'required|exists:majors,id',
-                'email' => 'required|email',
+                'email' => 'required|email|unique:users,email',
                 'no_hp' => 'required|digits_between:10,13',
             ]);
             
@@ -26,25 +27,21 @@ class TeacherController extends Controller
                 return ResponseFormatter::error($validator->errors(), "Data yang diberikan tidak valid. Silahkan coba lagi.", 422);
             }
             
-            $user = User::create([
+            [$user, $mailError] = $accounts->createPending('teacher', [
                 'email' => $request->input('email'),
                 'username' => $request->input('nidn'),
                 'name' => trim($request->input('name')),
-                'password' => Hash::make($request->input('nidn')),
                 'no_hp' => $request->input('no_hp'),
-                'email_verified_at' => now(),
-            ]);
-
-            $user->assignRole('teacher');
-
-            $user->teacher()->create([
+            ], [
                 'major_id' => $request->input('major'),
                 'nidn' => $request->input('nidn'),
                 'nama' => trim($request->input('name')),
                 'no_hp' => $request->input('no_hp'),
             ]);
             
-            return ResponseFormatter::success(null, 'Data dosen berhasil disimpan.');
+            return ResponseFormatter::success(null, $mailError
+                ? 'Data dosen disimpan, tetapi ' . lcfirst($mailError) . ' Gunakan tombol Reset Password untuk mengirim ulang link aktivasi.'
+                : 'Data dosen disimpan. Link aktivasi dikirim ke ' . $user->email . '.');
         } catch (\Exception $e) {
             Log::error("TeacherController@store: {$e->getMessage()}");
             return ResponseFormatter::error(null, 'Tidak dapat menyimpan data dosen. Kesalahan Server.', 500);
@@ -56,9 +53,9 @@ class TeacherController extends Controller
         
         try {
             $id = $request->input('id');
-            $user = User::find($id);
+            $user = User::role('teacher')->find($id);
             
-            if ($user == null) {
+            if ($user == null || $user->teacher == null) {
                 return ResponseFormatter::error(null, 'Data dosen tidak ditemukan.', 404);
             }
             
@@ -68,7 +65,7 @@ class TeacherController extends Controller
                 'nidn' => 'required|numeric|unique:teachers,nidn,' . $teacher->id,
                 'name' => 'required|string',
                 'major' => 'required|exists:majors,id',
-                'email' => 'required|email',
+                'email' => 'required|email|unique:users,email,' . $user->id,
                 'no_hp' => 'required|digits_between:10,13',
             ]);
             
@@ -97,20 +94,19 @@ class TeacherController extends Controller
         }
     }
     
-    public function resetPassword(Request $request)
+    public function resetPassword(Request $request, AccountService $accounts)
     {
         try {
-            $user = User::find($request->id);
+            $user = User::role('teacher')->find($request->id);
             if ($user == null) {
                 return ResponseFormatter::error(null, 'Data dosen tidak ditemukan.', 404);
             }
             
-            $teacher = $user->teacher;
-            $user->update([
-                'password' => Hash::make($teacher->nidn),
-            ]);
+            if ($mailError = $accounts->resetPassword($user)) {
+                return ResponseFormatter::error(null, $mailError . ' Password lama tetap berlaku.', 500);
+            }
             
-            return ResponseFormatter::success(null, 'Password dosen berhasil direset.');
+            return ResponseFormatter::success(null, 'Link atur password dikirim ke ' . $user->email . '.');
         } catch (\Exception $e) {
             Log::error("TeacherController@resetPassword: {$e->getMessage()}");
             return ResponseFormatter::error(null, 'Password dosen gagal direset. Kesalahan Server.', 500);
@@ -120,7 +116,7 @@ class TeacherController extends Controller
     public function toggle(Request $request)
     {
         try {
-            $user = User::find($request->id);
+            $user = User::role('teacher')->find($request->id);
             if ($user == null) {
                 return ResponseFormatter::error(null, 'Data dosen tidak ditemukan.', 404);
             }

@@ -6,6 +6,7 @@ use App\Helpers\ResponseFormatter;
 use App\Models\Major;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\AccountService;
 use App\Services\GetStudentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Validator;
 class StudentController extends Controller
 {
     
-    public function store(Request $request)
+    public function store(Request $request, AccountService $accounts)
     {
         try {
             $validator = Validator::make($request->all(), [
@@ -25,27 +26,20 @@ class StudentController extends Controller
                 'tempat' => 'required|string',
                 'tgl' => 'required|date',
                 'jk' => 'required|string',
-                'email' => 'required|email',
+                'email' => 'required|email|unique:users,email',
                 'no_hp' => 'required|digits_between:10,13',
-                'password' => 'nullable',
             ]);
             
             if ($validator->fails()) {
                 return ResponseFormatter::error($validator->errors(), "Data yang diberikan tidak valid. Silahkan coba lagi.", 422);
             }
             
-            $student = User::create([
+            [$user, $mailError] = $accounts->createPending('student', [
                 'email' => $request->input('email'),
                 'username' => $request->input('nim'),
-                'name' => ucwords(trim($request->input('nama'))),
-                'password' => $request->input('password') == '' ? Hash::make($request->input('nim')) : $request->input('password'),
+                'name' => trim($request->input('nama')),
                 'no_hp' => $request->input('no_hp'),
-                'email_verified_at' => now(),
-            ]);
-
-            $student->assignRole('student');
-
-            $student->student()->create([
+            ], [
                 'major_id' => $request->input('major'),
                 'nim' => $request->input('nim'),
                 'nama' => ucwords(trim($request->input('nama'))),
@@ -54,11 +48,13 @@ class StudentController extends Controller
                 'tgl_lahir' => $request->input('tgl'),
                 'no_hp' => $request->input('no_hp'),
             ]);
-            
-            return ResponseFormatter::success(null, 'Data mahasiswa berhasil disimpan.');
+
+            return ResponseFormatter::success(null, $mailError
+                ? 'Data mahasiswa disimpan, tetapi ' . lcfirst($mailError) . ' Gunakan tombol Reset Password untuk mengirim ulang link aktivasi.'
+                : 'Data mahasiswa disimpan. Link aktivasi dikirim ke ' . $user->email . '.');
         } catch (\Exception $e) {
             Log::error("StudentController@store: {$e->getMessage()}");
-            return ResponseFormatter::error(null, 'Tidak dapat mengakses Siakad. Kesalahan Server', 500);
+            return ResponseFormatter::error(null, 'Data mahasiswa gagal disimpan. Kesalahan Server.', 500);
         }
     }
     
@@ -66,9 +62,9 @@ class StudentController extends Controller
     {
         try {
             $id = $request->input('id');
-            $user = User::find($id);
+            $user = User::role('student')->find($id);
             
-            if ($user == null) {
+            if ($user == null || $user->student == null) {
                 return ResponseFormatter::error(null, 'Data mahasiswa tidak ditemukan.', 404);
             }
             
@@ -81,7 +77,7 @@ class StudentController extends Controller
                 'tempat' => 'required|string',
                 'tgl' => 'required|date',
                 'jk' => 'required|string',
-                'email' => 'required|email',
+                'email' => 'required|email|unique:users,email,' . $user->id,
                 'no_hp' => 'required|digits_between:10,13',
             ]);
             
@@ -113,21 +109,20 @@ class StudentController extends Controller
         }
     }
     
-    public function resetPassword(Request $request)
+    public function resetPassword(Request $request, AccountService $accounts)
     {
         try {
-            $user = User::find($request->id);
+            $user = User::role('student')->find($request->id);
             
             if ($user == null) {
                 return ResponseFormatter::error(null, 'Data mahasiswa tidak ditemukan.', 404);
             }
             
-            $student = $user->student;
-            $user->update([
-                'password' => Hash::make($student->nim),
-            ]);
+            if ($mailError = $accounts->resetPassword($user)) {
+                return ResponseFormatter::error(null, $mailError . ' Password lama tetap berlaku.', 500);
+            }
             
-            return ResponseFormatter::success(null, 'Password mahasiswa berhasil direset.');
+            return ResponseFormatter::success(null, 'Link atur password dikirim ke ' . $user->email . '.');
         } catch (\Exception $e) {
             Log::error("StudentController@resetPassword: {$e->getMessage()}");
             return ResponseFormatter::error(null, 'Password mahasiswa gagal direset. Kesalahan Server.', 500);
@@ -137,7 +132,7 @@ class StudentController extends Controller
     public function toggle(Request $request)
     {
         try {
-            $user = User::find($request->id);
+            $user = User::role('student')->find($request->id);
             if ($user == null) {
                 return ResponseFormatter::error(null, 'Data mahasiswa tidak ditemukan.', 404);
             }
@@ -178,7 +173,6 @@ class StudentController extends Controller
                 'tanggal_lahir' => $response['data']['tanggal_lahir'],
                 'telepon' => $response['data']['telepon'],
                 'email' => $response['data']['email'],
-                'password' => $response['data']['password'],
             ];
             
             return ResponseFormatter::success($data, 'Data ditemukan');

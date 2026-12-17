@@ -65,4 +65,30 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $this->attributes['name'] = ucwords($value);
     }
+
+    /**
+     * Pengikat link aktivasi / atur password: berubah saat email atau password berubah,
+     * jadi link otomatis tidak berlaku lagi setelah dipakai (password baru) atau email diganti.
+     */
+    public function activationHash()
+    {
+        return hash_hmac('sha256', $this->email . '|' . $this->password, config('app.key'));
+    }
+
+    // Akun baru dari admin/import: belum bisa login sampai pemiliknya membuat password lewat email.
+    public static function pendingAttributes()
+    {
+        return [
+            'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
+            'status' => 'nonaktif',
+            'email_verified_at' => null,
+        ];
+    }
+
+    // Kirim link aktivasi (akun baru) / atur ulang password (reset admin). Melempar exception bila email gagal terkirim.
+    // Default berlaku 3 hari (akun dari admin); registrasi mandiri memakai 60 menit.
+    public function sendActivationLink($minutes = 4320, $reset = false)
+    {
+        $this->notify(new \App\Notifications\ActivateAccount($minutes, $reset));
+    }
 }

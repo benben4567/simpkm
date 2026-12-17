@@ -14,7 +14,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class UserController extends Controller
@@ -164,45 +166,39 @@ class UserController extends Controller
     {
         $this->validate($request, [
             'file' => 'required|mimes:xls,xlsx|max:2048',
+            'role' => 'required|in:student,teacher',
         ]);
 
-        // upload
-        if ($request->file('file')) {
-            $fileName = time() . '.' . $request->file('file')->extension();
-            $path = $request->file('file')->storeAs(
-                'public/excel',
-                $request->input('role') . '_import' . $fileName
-            );
-        }
+        // Disk lokal non-publik (storage/app/excel); dihapus setelah diproses karena berisi data pribadi.
+        $path = $request->file('file')->storeAs('excel', $request->input('role') . '_import_' . Str::random(16) . '.' . $request->file('file')->extension());
+        $import = $request->input('role') == 'student' ? new StudentImport : new TeacherImport;
 
-        if ($request->input('role') == 'student') {
-            $import = new StudentImport;
-        } else {
-            $import = new TeacherImport;
-        }
-        // import excel using try catch
         try {
             Excel::import($import, $path);
         } catch (\Exception $e) {
+            Log::error("UserController@import: {$e->getMessage()}");
             return response()->json([
                 'success' => false,
                 'data' => null,
-                'msg' => $e->getMessage(),
+                'msg' => 'File gagal diproses. Pastikan kolom sesuai template.',
             ], 500);
+        } finally {
+            Storage::delete($path);
         }
 
-        if ($request->input('role') == 'student') {
-            $users = User::whereRole('student')->with('student')->get();
-        } else {
-            $users = User::whereRole('teacher')->with('teacher')->get();
+        $msg = $import->getRowCount() . ' user berhasil diimport, link aktivasi dikirim ke email masing-masing.';
+        if ($import->getMailFailed()) {
+            $msg .= ' ' . $import->getMailFailed() . ' email gagal dikirim (kirim ulang lewat tombol Reset Password).';
+        }
+        if ($skipped = $import->getSkipped()) {
+            $msg .= ' Dilewati ' . count($skipped) . ': ' . implode('; ', array_slice($skipped, 0, 10)) . (count($skipped) > 10 ? '; ...' : '');
         }
 
         return response()->json([
             'success' => true,
-            'data' => $users,
-            'msg' => $import->getRowCount() . ' User berhasil di import.'
+            'data' => User::role($request->input('role'))->with($request->input('role'))->get(),
+            'msg' => $msg,
         ], 200);
-
     }
 
     public function showSim(UserService $userService, $id)

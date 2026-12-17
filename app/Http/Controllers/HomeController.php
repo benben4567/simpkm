@@ -27,7 +27,9 @@ class HomeController extends Controller
 
     public function index()
     {
-        if (Auth::user()->roles->pluck('name')[0] == 'admin') {
+        $role = Auth::user()->getRoleNames()->first(); // null bila user tanpa role -> 403 di bawah
+
+        if ($role == 'admin') {
             $proposal = Proposal::all()->count();
             $lolos = Proposal::lolos()->count();
             $major = Major::all()->count();
@@ -35,13 +37,13 @@ class HomeController extends Controller
             $periods = Period::all();
             $periodeAktif = Period::where('status', 'aktif')->first();
             return view('pages.admin.index', compact('proposal', 'lolos', 'major', 'student', 'periods', 'periodeAktif'));
-        } elseif (Auth::user()->roles->pluck('name')[0] == 'student') {
+        } elseif ($role == 'student') {
             $proposals = Proposal::with('teachers')->whereHas('students', function ($q) {
                 $q->where('student_id', '=', Auth::user()->student->id);
             })->get();
             // dd($proposals);
             return view('pages.student.index', compact('proposals'));
-        } elseif (Auth::user()->roles->pluck('name')[0] == 'teacher') {
+        } elseif ($role == 'teacher') {
             $proposals = Proposal::with('students')->whereHas('teachers', function ($q) {
                 $q->where('teacher_id', '=', Auth::user()->teacher->id);
             })->get();
@@ -101,13 +103,20 @@ class HomeController extends Controller
                 ], 'Password lama tidak sesuai.', 422);
             }
             
+            if (strtolower($request->password) == strtolower(Auth::user()->username)) {
+                return ResponseFormatter::error([
+                    'password' => ['Password tidak boleh sama dengan username.']
+                ], 'Password tidak boleh sama dengan username.', 422);
+            }
+
             $user = Auth::user();
             $user->password = Hash::make($request->password);
             $user->save();
+            $request->session()->forget('must_change_password');
             return ResponseFormatter::success($user, 'Password berhasil diubah.');
         } catch (\Exception $e) {
             Log::error("Change Password: {$e->getMessage()}");
-            return ResponseFormatter::error($e->getMessage(), 'Password gagal diubah. Terjadi kesalahan Server.', 500);
+            return ResponseFormatter::error(null, 'Password gagal diubah. Terjadi kesalahan Server.', 500);
         }
     }
 }

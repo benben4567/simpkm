@@ -94,13 +94,20 @@
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="exampleModalLabel">Ubah Password</h5>
+                            @unless (session('must_change_password'))
                             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                             </button>
+                            @endunless
                         </div>
                         <form action="{{ route('change-password') }}" method="post" id="form-password">
                             @csrf
                             <div class="modal-body">
+                                @if (session('must_change_password'))
+                                    <div class="alert alert-warning">
+                                        Anda masih memakai password default (sama dengan username). Demi keamanan akun, buat password baru sebelum melanjutkan. Password lama = username Anda.
+                                    </div>
+                                @endif
                                 <div class="row">
                                     <div class="col-sm-12">
                                         <div class="form-group">
@@ -174,6 +181,11 @@
     <!-- Page Specific JS File -->
     <script>
         $(document).ready(function () {
+            @if (session('must_change_password'))
+                // wajib ganti password default: modal tidak bisa ditutup
+                $("#modal-password").modal({ backdrop: 'static', keyboard: false, show: true });
+            @endif
+
             // clear input field when modal is closed
             $("#modal-password").on('hidden.bs.modal', function () {
                 $("input").val('');
@@ -204,6 +216,10 @@
                             text: response.meta.message,
                             showConfirmButton: false,
                             timer: 1500
+                        }).then(function () {
+                            @if (session('must_change_password'))
+                                location.reload();
+                            @endif
                         })
                     },
                     error: function (xhr, ajaxOptions, thrownError) {
