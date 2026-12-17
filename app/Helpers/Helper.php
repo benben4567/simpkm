@@ -84,5 +84,23 @@ function first_name($string)
 
 }
 
+/**
+ * Inisial nama untuk avatar, mis. "Achmad Jaelani Rusdi, SST." -> "AJ".
+ * Gelar setelah koma diabaikan.
+ */
+function initials($name, $max = 2)
+{
+  $name = trim(explode(',', (string) $name)[0]);
+  if ($name === '') {
+    return '?';
+  }
+  $words = preg_split('/\s+/', $name);
+  $result = '';
+  foreach (array_slice($words, 0, $max) as $word) {
+    $result .= mb_strtoupper(mb_substr($word, 0, 1));
+  }
+  return $result;
+}
+
 
 ?>

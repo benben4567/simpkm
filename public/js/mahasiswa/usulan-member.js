@@ -8,8 +8,27 @@ $(document).ready(function () {
   var table = $("#table").DataTable({
     dom: "ftip",
     ordering: false,
-    pageLength: 5
+    pageLength: 5,
+    language: {
+      search: "",
+      searchPlaceholder: "Cari NIM atau nama...",
+      info: "Menampilkan _START_–_END_ dari _TOTAL_ mahasiswa",
+      infoEmpty: "Tidak ada data",
+      infoFiltered: "(disaring dari _MAX_)",
+      zeroRecords: "Mahasiswa tidak ditemukan",
+      paginate: { previous: "‹", next: "›" }
+    }
   })
+
+  // Fokus ke kolom pencarian saat modal dibuka
+  $('#modalTambah').on('shown.bs.modal', function () {
+    $(this).find('.dataTables_filter input').trigger('focus');
+  });
+
+  // Kartu "Tambah anggota" bisa dibuka dengan keyboard
+  $('.member.add').on('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#modalTambah').modal('show'); }
+  });
 
   $('#table tbody').on('click', '.btn-add', function () {
     var proposal = $(this).data('proposal');

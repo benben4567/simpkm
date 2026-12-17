@@ -7,46 +7,63 @@
       </div>
       <div class="section-body">
       @if(Auth::user()->student->major_id == null)
-        {{-- Hero 1 --}}
-        <div class="row">
-          <div class="col-12 mb-4">
-            <div class="hero bg-success text-white">
-              <div class="hero-inner">
-                <h2>Selamat Datang, {{ first_name(Auth::user()->student->nama)  }}!</h2>
-                <p class="lead">Sebelum mulai silahkan lengkapi data diri dulu ya, klik tombol dibawah ini.</p>
-                <div class="mt-4">
-                  <a href="{{ route('profile.index') }}" class="btn btn-outline-white btn-lg btn-icon icon-left"><i class="fas fa-user"></i> Data Diri</a>
-                </div>
-              </div>
+        {{-- Data diri belum lengkap --}}
+        <div class="welcome welcome-single">
+          <div>
+            <div class="eyebrow">Langkah pertama</div>
+            <h2>Selamat datang, {{ first_name(Auth::user()->student->nama) }}!</h2>
+            <p>Sebelum mulai, silakan lengkapi data diri dulu ya. Data ini dibutuhkan untuk mengusulkan PKM dan ditambahkan sebagai anggota kelompok.</p>
+            <div class="actions">
+              <a href="{{ route('profile.index') }}" class="btn-glass primary"><i class="fas fa-user"></i> Lengkapi Data Diri</a>
+              <a href="{{ route('panduan.index') }}" class="btn-glass"><i class="fas fa-book-open"></i> Baca Panduan</a>
             </div>
           </div>
         </div>
       @else
-        <!-- Hero 2-->
-        <div class="row">
-          <div class="col-12 mb-4">
-            <div class="hero bg-primary text-white">
-              <div class="hero-inner">
-                <h2>Halo, {{ Auth::user()->student->nama }}!</h2>
-                <p class="lead">Selamat datang di Web Sistem Informasi Program Kreativitas Mahasiswa ITSK RS dr. Soepraoen</p>
-              </div>
+        @php
+          $byStatus = $proposals->countBy('status');
+        @endphp
+        <div class="welcome">
+          <div>
+            <div class="eyebrow">Dashboard Mahasiswa</div>
+            <h2>Halo, {{ first_name(Auth::user()->student->nama) }}!</h2>
+            <p>Selamat datang di Sistem Informasi Program Kreativitas Mahasiswa ITSK RS dr. Soepraoen. Pantau usulan PKM kelompokmu di sini.</p>
+            <div class="actions">
+              <a href="{{ route('proposal.index') }}" class="btn-glass primary"><i class="fas fa-book"></i> Usulan PKM</a>
+              <a href="{{ route('profile.index') }}" class="btn-glass"><i class="fas fa-user"></i> Data Diri</a>
+              <a href="{{ route('panduan.index') }}" class="btn-glass"><i class="fas fa-book-open"></i> Panduan</a>
             </div>
           </div>
+          <div class="stats">
+            <div class="stat"><i class="fas fa-layer-group"></i><strong>{{ $proposals->count() }}</strong><span>Total Usulan</span></div>
+            <div class="stat warn"><i class="fas fa-hourglass-half"></i><strong>{{ ($byStatus['kompilasi'] ?? 0) + ($byStatus['proses'] ?? 0) }}</strong><span>Dalam Proses</span></div>
+            <div class="stat ok"><i class="fas fa-check-circle"></i><strong>{{ $byStatus['selesai'] ?? 0 }}</strong><span>Selesai</span></div>
+          </div>
         </div>
-        <!-- Table -->
-        <div class="row">
-          <div class="col-12 col-lg-12">
-            <div class="card">
-              <div class="card-header">
-                <h4>Usulan Proposal</h4>
-              </div>
-              <div class="card-body p-1">
-                <table class="table table-striped table-md" id="table">
+
+        <div class="card">
+          <div class="card-header">
+            <h4>Usulan Proposal</h4>
+            <div class="header-tools">
+              <a href="{{ route('proposal.index') }}" class="btn btn-sm btn-light">Kelola <i class="fas fa-arrow-right ml-1"></i></a>
+            </div>
+          </div>
+          @if ($proposals->isEmpty())
+            <div class="empty-state">
+              <i class="far fa-folder-open"></i>
+              <b>Belum ada usulan PKM</b>
+              Ketua kelompok dapat membuat usulan di menu <a href="{{ route('proposal.index') }}">Usulan PKM</a>. Anggota akan otomatis melihat usulan di sini setelah ditambahkan.
+            </div>
+          @else
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-md mb-0" id="table">
                   <thead>
-                    <tr class="text-center">
-                      <th>#</th>
+                    <tr>
+                      <th class="text-center" style="width: 60px">#</th>
                       <th>Judul</th>
-                      <th>Tahun</th>
+                      <th class="text-center">Tahun</th>
+                      <th class="text-center">Status</th>
                       <th>Dosen Pembimbing</th>
                     </tr>
                   </thead>
@@ -55,22 +72,19 @@
                     <tr>
                       <td class="text-center">{{ $loop->iteration }}</td>
                       <td>
-                        <a href="{{route('proposal.show', ['id' => $proposal->id])}}">{{ $proposal->judul }}</a></br>
-                        <span><strong>{{ $proposal->skema }}</strong></span>
+                        <a href="{{ route('proposal.show', ['id' => $proposal->id]) }}" class="font-weight-bold">{{ $proposal->judul }}</a>
+                        <div><span class="role-pill">{{ $proposal->skema }}</span></div>
                       </td>
-                      <td class="text-center" >{{ $proposal->period->tahun }}</td>
-                      <td class="text-center">
-                        @foreach($proposal->pembimbing as $pembimbing)
-                          {{ $pembimbing->nama }}
-                        @endforeach
-                      </td>
+                      <td class="text-center">{{ optional($proposal->period)->tahun ?? '-' }}</td>
+                      <td class="text-center"><span class="status-pill {{ $proposal->status }}">{{ $proposal->status ?: '-' }}</span></td>
+                      <td>{{ $proposal->pembimbing->pluck('nama')->implode(', ') ?: '-' }}</td>
                     </tr>
                   @endforeach
                   </tbody>
                 </table>
               </div>
             </div>
-          </div>
+          @endif
         </div>
       @endif
       </div>

@@ -38,13 +38,13 @@ class HomeController extends Controller
             $periodeAktif = Period::where('status', 'aktif')->first();
             return view('pages.admin.index', compact('proposal', 'lolos', 'major', 'student', 'periods', 'periodeAktif'));
         } elseif ($role == 'student') {
-            $proposals = Proposal::with('teachers')->whereHas('students', function ($q) {
+            $proposals = Proposal::with(['period', 'pembimbing'])->whereHas('students', function ($q) {
                 $q->where('student_id', '=', Auth::user()->student->id);
             })->get();
             // dd($proposals);
             return view('pages.student.index', compact('proposals'));
         } elseif ($role == 'teacher') {
-            $proposals = Proposal::with('students')->whereHas('teachers', function ($q) {
+            $proposals = Proposal::with(['students', 'teachers', 'period'])->whereHas('teachers', function ($q) {
                 $q->where('teacher_id', '=', Auth::user()->teacher->id);
             })->get();
             return view('pages.teacher.index', compact('proposals'));

@@ -1,0 +1,89 @@
+/* ==========================================================================
+   SIMPKM — Tema bersama
+   Satu sumber untuk warna, font, dan elemen dekoratif.
+   - Halaman publik (landing, login, registrasi, panduan, error): tema gelap.
+   - Dashboard (layouts/master): lihat public/css/dashboard.css (tema terang)
+     yang memakai token warna yang sama dari file ini.
+   ========================================================================== */
+
+:root {
+    /* Warna merek */
+    --primary: #4f7cff;
+    --primary-2: #7c5cff;
+    --accent: #22d3ee;
+    --pink: #c084fc;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --gradient: linear-gradient(135deg, var(--primary), var(--primary-2));
+    --gradient-text: linear-gradient(90deg, var(--primary), var(--accent), var(--pink), var(--primary));
+
+    /* Tema gelap (halaman publik) */
+    --bg: #070b1f;
+    --bg-2: #0d1433;
+    --text: #e8ecff;
+    --muted: #9aa4c7;
+    --glass: rgba(255, 255, 255, .06);
+    --glass-border: rgba(255, 255, 255, .12);
+
+    --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Halaman publik: <body class="theme-dark">
+   -------------------------------------------------------------------------- */
+/* :where() = specificity 0, supaya selector elemen di halaman (mis. footer { padding }) tetap menang */
+:where(.theme-dark),
+:where(.theme-dark) *,
+:where(.theme-dark) *::before,
+:where(.theme-dark) *::after { box-sizing: border-box; }
+:where(.theme-dark) * { margin: 0; padding: 0; }
+
+:where(body.theme-dark) {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+:where(.theme-dark) a { color: inherit; text-decoration: none; }
+
+/* Latar grid + cahaya warna yang bergerak */
+.bg-grid {
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 80%);
+    mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 80%);
+}
+.blob {
+    position: fixed; z-index: -1; border-radius: 50%; pointer-events: none;
+    opacity: .55; animation: simpkm-float 18s ease-in-out infinite;
+}
+.blob.b1 { width: 720px; height: 720px; background: radial-gradient(circle, rgba(79,124,255,.9), transparent 65%); top: -240px; left: -200px; }
+.blob.b2 { width: 620px; height: 620px; background: radial-gradient(circle, rgba(192,132,252,.9), transparent 65%); top: 30%; right: -220px; opacity: .35; animation-delay: -6s; }
+.blob.b3 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(34,211,238,.9), transparent 65%); bottom: -300px; left: 30%; opacity: .3; animation-delay: -12s; }
+@keyframes simpkm-float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(60px, 40px) scale(1.08); }
+    66% { transform: translate(-40px, 60px) scale(.95); }
+}
+
+/* Teks gradient bergerak (dipakai juga di dashboard) */
+.gradient-text {
+    background: var(--gradient-text);
+    background-size: 300% auto;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    display: inline-block;
+    animation: simpkm-shine 8s linear infinite;
+}
+@keyframes simpkm-shine { to { background-position: 300% center; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-dark *, .theme-dark *::before, .theme-dark *::after,
+    .blob, .gradient-text { animation: none !important; transition: none !important; }
+}

@@ -1,151 +1,153 @@
 @extends('layouts.master')
 @section('content')
-    <div class="main-content">
-        <section class="section">
-            <div class="section-header">
-                <h1>Detail Proposal</h1>
-            </div>
-            <div class="section-body">
-                <div class="row">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body">
-                                <dl class="row">
-                                    <dt class="col-sm-3">Skema</dt>
-                                    <dd class="col-sm-9">: {{ $proposal->skema }}</dd>
-
-                                    <dt class="col-sm-3">Judul</dt>
-                                    <dd class="col-sm-9">: {{ $proposal->judul }}</dd>
-
-                                    <dt class="col-sm-3">Pembimbing</dt>
-                                    <dd class="col-sm-9 ">: <div class="badge badge-primary">{{ $pembimbing->nama }}</div></dd>
-
-                                    <dt class="col-sm-3">Ketua</dt>
-                                    <dd class="col-sm-9">: {{ $ketua->nama . ' (' . $ketua->nim . ')' }}</dd>
-
-                                    <dt class="col-sm-3">Anggota</dt>
-                                    <dd class="col-sm-9">:
-                                        @foreach ($anggota as $ang)
-                                            <span class="badge badge-primary">{{ $ang['nama'] . ' (' . $ang['nim'] . ')' }}</span>
-                                        @endforeach
-                                    </dd>
-
-                                    <dt class="col-sm-3">Reviewer</dt>
-                                    <dd class="col-sm-9">: <div class="badge badge-info">{{ $reviewer->nama }}</div> </dd>
-                                </dl>
-
-                                @if ($proposal->reviews->last()->acc == 1)
-                                    <a type="button" class="btn btn-danger" href="{{ route('proposal.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf"></i> Download Proposal ACC</a>
-                                @else
-                                    @if ($ketua->user_id == auth()->user()->id)
-                                        <button type="button" class="btn btn-info" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload"></i> Upload Hasil Revisi</button>
-                                    @endif
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <h2 class="section-title">Riwayat Review</h2>
-                <div class="row">
-                    <div class="col-12">
-                        <div class="activities">
-                            @foreach ($proposal->reviews as $review)
-                                <div class="activity">
-                                    <div class="activity-icon bg-primary text-white shadow-primary">
-                                        @if ($loop->first)
-                                            <i class="fas fa-robot"></i>
-                                        @elseif ($review->type == 'student')
-                                            <i class="fas fa-users"></i>
-                                        @elseif ($review->type == 'teacher')
-                                            <i class="fas fa-user-edit"></i>
-                                        @endif
-                                    </div>
-                                    <div class="activity-detail w-100">
-                                        <div class="mb-2">
-                                            <span class="text-job text-primary">{{ \Carbon\Carbon::parse($review->created_at)->diffForHumans() }}</span>
-                                            <span class="bullet"></span>
-                                            @if ($loop->first)
-                                                <span class="text-job" style="text-transform: none; font-size: 12px;">Sistem</span>
-                                            @elseif ($review->type == 'student')
-                                                <span class="text-job" style="text-transform: none; font-size: 12px;">{{ __('Tim Pengusul') }}</span>
-                                            @elseif ($review->type == 'teacher')
-                                                <span class="text-job" style="text-transform: none; font-size: 12px;">{{ $review->user->name }}</span>
-                                            @endif
-                                            <div class="float-right">
-                                                <span class="text-job">{{ \Carbon\Carbon::parse($review->created_at)->translatedFormat('d F Y | H:i:s') }}</span>
-                                            </div>
-                                        </div>
-                                        <p style="line-height: 20px">{{ $review->description }}</p>
-                                        @if ($loop->first)
-                                            <a class="btn btn-primary mt-3" href="{{ route('proposal.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i> Proposal Usulan</a>
-                                        @elseif ($review->type == 'student')
-                                            <a class="btn btn-info mt-3" href="{{ route('proposal.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download"></i>
-                                                Hasil Revisi</a>
-                                        @elseif ($review->type == 'teacher')
-                                            <a class="btn btn-success mt-3" href="{{ route('proposal.download', ['id' => $review->id]) }}" target="_blank" role="button"><i
-                                                    class="fas fa-download"></i> Hasil Review</a>
-                                        @endif
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Modal Review -->
-        <div class="modal fade" id="modalReview" tabindex="-1" role="dialog" aria-labelledby="modalTitleReview" aria-hidden="true">
-            <div class="modal-dialog" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Revisi Proposal</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                    <form method="post" id="form-review">
-                        <div class="modal-body">
-                            <div class="row">
-                                <div class="col-12">
-                                    <input type="text" class="d-none" name="id-proposal" value="{{ $proposal->id }}">
-                                    <div class="form-group">
-                                        <label>Penjelasan Singkat (opsional)</label>
-                                        <textarea class="form-control h-100" name="deskripsi" rows="5"></textarea>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="">File Hasil Revisi</label>
-                                        <div class="custom-file">
-                                            <input type="file" class="custom-file-input @error('file') is-invalid @enderror" accept="application/pdf" name="file" id="customFile" required>
-                                            <label class="custom-file-label" for="customFile"></label>
-                                            <small id="fileHelpId" class="form-text text-muted">Format file : PDF | Maks. 5MB</small>
-                                            @error('file')
-                                                <div class="invalid-feedback">
-                                                    {{ $message }}
-                                                </div>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="submit" class="btn btn-primary">Simpan</button>
-                            <button type="button" class="btn btn-light" data-dismiss="modal">Batal</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+  @php
+    $isKetua = $ketua && $ketua->user_id == auth()->user()->id;
+    $last = $proposal->reviews->last();
+    $isAcc = $last && $last->acc == 1;
+    $lastFromTeacher = $last && ! $proposal->reviews->first()->is($last) && $last->type == 'teacher';
+  @endphp
+  <div class="main-content">
+    <section class="section">
+      <div class="section-header">
+        <div class="section-header-back">
+          <a href="{{ route('proposal.index') }}" class="btn btn-icon btn-light" aria-label="Kembali"><i class="fas fa-arrow-left"></i></a>
         </div>
+        <h1>Review Proposal</h1>
+      </div>
+      <div class="section-body">
+        @include('pages.student.partials.proposal-summary', ['proposal' => $proposal, 'pembimbing' => $pembimbing, 'reviewer' => $reviewer])
+
+        <div class="row">
+          <div class="col-lg-8 order-2 order-lg-1">
+            <h2 class="section-title mt-0">Riwayat Review</h2>
+            <ul class="timeline">
+              @foreach ($proposal->reviews as $review)
+                @php
+                  if ($loop->first) { $kind = 'system'; $who = 'Sistem'; $icon = 'fa-inbox'; $label = 'Proposal Usulan'; $btn = 'btn-light'; }
+                  elseif ($review->type == 'student') { $kind = 'student'; $who = 'Tim Pengusul'; $icon = 'fa-users'; $label = 'Hasil Revisi'; $btn = 'btn-info'; }
+                  else { $kind = 'teacher'; $who = optional($review->user)->name ?? 'Reviewer'; $icon = 'fa-user-edit'; $label = 'Hasil Review'; $btn = 'btn-primary'; }
+                  if ($review->acc == 1) { $kind = 'acc'; $icon = 'fa-check'; }
+                  $created = \Carbon\Carbon::parse($review->created_at);
+                @endphp
+                <li>
+                  <div class="t-ico {{ $kind }}"><i class="fas {{ $icon }}"></i></div>
+                  <div class="t-body">
+                    <div class="t-head">
+                      <b>{{ $who }}</b>
+                      @if ($review->acc == 1)<span class="status-pill selesai">ACC</span>@endif
+                      <span class="when">{{ $created->diffForHumans() }}</span>
+                      <span class="date">{{ $created->translatedFormat('d F Y, H:i') }}</span>
+                    </div>
+                    @if ($loop->first)
+                      <p>Proposal usulan diunggah dan diteruskan ke reviewer.</p>
+                    @elseif (trim((string) $review->description) !== '')
+                      <p>{{ $review->description }}</p>
+                    @else
+                      <p class="empty">Tidak ada keterangan.</p>
+                    @endif
+                    <a class="btn btn-sm {{ $btn }}" href="{{ route('proposal.download', ['id' => $review->id]) }}" target="_blank" role="button"><i class="fas fa-download mr-1"></i> {{ $label }}</a>
+                  </div>
+                </li>
+              @endforeach
+            </ul>
+          </div>
+
+          <div class="col-lg-4 order-1 order-lg-2">
+            {{-- Langkah berikutnya --}}
+            <div class="card">
+              <div class="card-header"><h4>Langkah Berikutnya</h4></div>
+              <div class="card-body">
+                @if ($isAcc)
+                  <div class="callout open shadow-none mb-3 p-0 border-0">
+                    <i class="fas fa-check"></i>
+                    <div><b>Proposal sudah ACC</b><p>Unduh dan cetak, lalu kumpulkan ke Bidang Kemahasiswaan.</p></div>
+                  </div>
+                  <a class="btn btn-primary btn-block" href="{{ route('proposal.download', ['id' => $proposal->id]) }}"><i class="fas fa-file-pdf mr-1"></i> Download Proposal ACC</a>
+                @elseif ($lastFromTeacher)
+                  <div class="callout closed shadow-none mb-3 p-0 border-0">
+                    <i class="fas fa-exclamation"></i>
+                    <div><b>Perlu revisi</b><p>Reviewer telah mengunggah hasil review. Unduh, perbaiki proposal, lalu unggah hasil revisi.</p></div>
+                  </div>
+                @else
+                  <div class="callout info shadow-none mb-3 p-0 border-0">
+                    <i class="fas fa-hourglass-half"></i>
+                    <div><b>Menunggu reviewer</b><p>Proposal sedang direview. Cek halaman ini secara berkala.</p></div>
+                  </div>
+                @endif
+
+                @if (! $isAcc)
+                  @if ($isKetua)
+                    <button type="button" class="btn btn-info btn-block" data-toggle="modal" data-target="#modalReview"><i class="fas fa-upload mr-1"></i> Upload Hasil Revisi</button>
+                  @else
+                    <p class="text-muted small mb-0"><i class="fas fa-info-circle mr-1"></i> Hasil revisi diunggah oleh ketua kelompok.</p>
+                  @endif
+                @endif
+              </div>
+            </div>
+
+            {{-- Tim --}}
+            <div class="card">
+              <div class="card-header"><h4>Tim Pengusul</h4></div>
+              <div class="card-body">
+                <div class="people summary" style="display: grid; grid-template-columns: 1fr; gap: 12px;">
+                  @if ($ketua)
+                    <div class="person">
+                      <span class="av">{{ initials($ketua->nama) }}</span>
+                      <div><small><i class="fas fa-crown text-warning"></i> Ketua</small><b>{{ $ketua->nama }}</b> <span class="text-muted small">{{ $ketua->nim }}</span></div>
+                    </div>
+                  @endif
+                  @foreach ($anggota as $ang)
+                    <div class="person">
+                      <span class="av alt">{{ initials($ang['nama']) }}</span>
+                      <div><small>Anggota</small><b>{{ $ang['nama'] }}</b> <span class="text-muted small">{{ $ang['nim'] }}</span></div>
+                    </div>
+                  @endforeach
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal Review -->
+    <div class="modal fade" id="modalReview" tabindex="-1" role="dialog" aria-labelledby="modalTitleReview" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitleReview">Upload Hasil Revisi</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+          </div>
+          <form method="post" id="form-review">
+            <div class="modal-body">
+              <input type="text" class="d-none" name="id-proposal" value="{{ $proposal->id }}">
+              <div class="form-group">
+                <label for="deskripsi">Penjelasan Singkat <span class="text-muted font-weight-normal">(opsional)</span></label>
+                <textarea class="form-control" id="deskripsi" name="deskripsi" rows="4" style="height: auto;" placeholder="Mis. bagian yang sudah diperbaiki"></textarea>
+              </div>
+              <div class="form-group mb-0">
+                <label for="customFile">File Hasil Revisi <span class="text-danger">*</span></label>
+                <div class="dropzone" data-max-mb="5">
+                  <input type="file" accept="application/pdf" name="file" id="customFile" required>
+                  <div class="dz-ico"><i class="fas fa-file-pdf"></i></div>
+                  <b>Klik atau seret file PDF ke sini</b>
+                  <small>Format PDF, maksimal 5 MB</small>
+                  <span class="dz-name"></span>
+                  <small class="dz-warn text-danger d-block"></small>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary"><i class="fas fa-upload mr-1"></i> Simpan</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
+  </div>
 @endsection
 
-@push('lib-js')
-@endpush
-
 @push('page-js')
-    <script src="{{ asset('js/mahasiswa/review.js') }}"></script>
-@endpush
-
-@push('css')
+  <script src="{{ asset('js/mahasiswa/review.js') }}"></script>
 @endpush

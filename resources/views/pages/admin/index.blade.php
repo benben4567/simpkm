@@ -3,7 +3,12 @@
     <div class="main-content">
         <section class="section">
             <div class="section-header">
-                <h1>Dashboard </h1><span class="ml-auto badge bg-info text-white">Periode Aktif: {{ $periodeAktif ? $periodeAktif->tahun : "-" }}</span>
+                <h1>Dashboard</h1>
+                @if ($periodeAktif)
+                    <span class="ml-auto badge-period">Periode aktif: {{ $periodeAktif->tahun }}</span>
+                @else
+                    <span class="ml-auto badge-period off">Tidak ada periode aktif</span>
+                @endif
             </div>
             <div class="row">
                 <div class="col-lg-3 col-md-6 col-sm-6 col-12">
@@ -71,7 +76,7 @@
                 <div class="col-lg-8 col-md-12 col-12 col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h4>Statistik</h4>
+                            <h4>Jumlah Usulan per Tahun</h4>
                         </div>
                         <div class="card-body">
                             <canvas id="myChart" height="182"></canvas>
@@ -80,58 +85,22 @@
                 </div>
                 <div class="col-lg-4 col-md-12 col-12 col-sm-12">
                     <div class="card">
-                        <div class="card-body p-0">
-                            <div class="py-2 px-2">
-                                <div class="form-group">
-                                    <select class="form-control selectric" name="periode">
-                                        <option selected disabled>-pilih-</option>
-                                        @foreach ($periods as $period)
-                                            <option>{{ $period->tahun }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="table-responsive px-2">
-                                <table class="table table-striped table-md" id="table">
-                                    <thead>
-                                        <tr class="text-center">
-                                            <th>Skema</th>
-                                            <th>Jumlah</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>PKM-R</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-K</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-PM</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-PI</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-KC</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-AI</td>
-                                            <td>0</td>
-                                        </tr>
-                                        <tr>
-                                            <td>PKM-GT</td>
-                                            <td>0</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                        <div class="card-header">
+                            <h4>Rekap per Skema</h4>
+                            <div class="header-tools">
+                                <select name="periode" aria-label="Pilih periode">
+                                    @foreach ($periods->sortByDesc('tahun') as $period)
+                                        <option value="{{ $period->tahun }}" {{ optional($periodeAktif)->tahun == $period->tahun ? 'selected' : '' }}>{{ $period->tahun }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
+                        <ul class="recap-list" id="recap">
+                            @foreach (['PKM-R', 'PKM-K', 'PKM-PM', 'PKM-PI', 'PKM-KC', 'PKM-AI', 'PKM-GT'] as $skema)
+                                <li><div class="row-top"><b>{{ $skema }}</b><span>0</span></div><div class="bar"><span></span></div></li>
+                            @endforeach
+                        </ul>
+                        <div class="recap-total mb-3"><span>Total usulan</span><b id="recap-total">0</b></div>
                     </div>
                 </div>
             </div>
@@ -141,13 +110,9 @@
 
 @push('lib-js')
     <script src="{{ asset('vendor/chart.js/dist/Chart.min.js') }}"></script>
-    <script src="{{ asset('vendor/selectric/public/jquery.selectric.min.js') }}"></script>
 @endpush
 
 @push('page-js')
     <script src="{{ asset('js/admin/index.js') }}"></script>
 @endpush
 
-@push('css')
-    <link rel="stylesheet" href="{{ asset('vendor/selectric/public/selectric.css') }}">
-@endpush

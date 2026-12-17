@@ -3,85 +3,39 @@
   <div class="main-content">
     <section class="section">
       <div class="section-header">
-        <h1>Usulan Proposal</h1>
+        <div class="section-header-back">
+          <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('proposal.index') }}" class="btn btn-icon btn-light" aria-label="Kembali"><i class="fas fa-arrow-left"></i></a>
+        </div>
+        <h1>Detail Usulan</h1>
       </div>
       <div class="section-body">
-        <div class="row">
-          <div class="col-lg-12">
-            <div class="card">
-              <div class="card-header">
-                <h4 class="header-title">Usulan PKM</h4>
+        @include('pages.student.partials.proposal-summary', ['proposal' => $proposal, 'pembimbing' => $pembimbing, 'reviewer' => $reviewer])
+
+        <div class="card">
+          <div class="card-header">
+            <h4>Anggota Pengusul <span class="text-muted font-weight-normal">({{ $members->count() }})</span></h4>
+            @if ($proposal->status != 'kompilasi')
+              <div class="header-tools">
+                <a href="{{ route('proposal.review', ['id' => $proposal->id]) }}" class="btn btn-sm btn-primary"><i class="fas fa-user-edit mr-1"></i> Lihat Review</a>
               </div>
-              <div class="card-body">
-                <dl class="row">
-                  <dt class="col-sm-3">Judul</dt>
-                  <dd class="col-sm-9">: {{ $proposal->judul }}</dd>
-
-                  <dt class="col-sm-3">Skema</dt>
-                  <dd class="col-sm-9">: {{ $proposal->skema }}</dd>
-
-                  <dt class="col-sm-3">Tanggal Usulan</dt>
-                  <dd class="col-sm-9">: {{ $proposal->created_at->isoFormat('D MMMM Y')}}</dd>
-
-                  <dt class="col-sm-3">Pembimbing</dt>
-                  <dd class="col-sm-9">: {{ $pembimbing->nama }}</dd>
-
-                  <dt class="col-sm-3">Reviewer</dt>
-                  <dd class="col-sm-9">: {{ $reviewer->nama ?? '-' }}</dd>
-                </dl>
-              </div>
-            </div>
+            @endif
           </div>
-        </div>
-        <div class="row">
-          <div class="col-md-12 col-lg-12">
-            <div class="card">
-              <div class="card-header">
-                <h4 class="card-title">Anggota Pengusul</h4>
-              </div>
-              <div class="card-body">
-                <div class="row">
-                  @foreach ($members as $member)
-                    <div class="col-md-12 col-lg-2 mb-4">
-                      <div class="user-item">
-                        @if($member->pivot->jabatan == 'Ketua')
-                          <img alt="image" src="{{asset('vendor/stisla/img/avatar/avatar-5.png')}}" class="img-fluid">
-                        @else
-                          <img alt="image" src="{{asset('vendor/stisla/img/avatar/avatar-1.png')}}" class="img-fluid">
-                        @endif
-                        <div class="user-details">
-                          <div class="user-name">{{ $member->nama }}</div>
-                          <div class="text-job text-muted">{{$member->pivot->jabatan}}</div>
-                          {{-- <div class="user-cta">
-                            @if($member->pivot->jabatan == 'Ketua')
-                            <button type="button" class="btn btn-icon btn-secondary" disabled><i class="fa fa-trash" aria-hidden="true"></i> Hapus</button>
-                            @else
-                            <button type="button" class="btn btn-icon btn-danger btn-remove" data-proposal="{{ $proposal->id }}" data-student="{{ $member->id }}"><i class="fa fa-trash" aria-hidden="true"></i> Hapus</button>
-                            @endif
-                          </div> --}}
-                        </div>
-                      </div>
-                    </div>
-                  @endforeach
+          <div class="card-body">
+            <div class="members">
+              @foreach ($members as $member)
+                @php($isMemberKetua = $member->pivot->jabatan == 'Ketua')
+                <div class="member {{ $isMemberKetua ? 'ketua' : '' }}">
+                  <div class="person"><span class="av {{ $isMemberKetua ? '' : 'alt' }}">{{ initials($member->nama) }}</span></div>
+                  <div class="info">
+                    <b title="{{ $member->nama }}">{{ $member->nama }}</b>
+                    <small>@if ($isMemberKetua)<i class="fas fa-crown text-warning mr-1"></i>@endif{{ $member->pivot->jabatan }} &middot; {{ $member->nim }}</small>
+                  </div>
                 </div>
-              </div>
+              @endforeach
             </div>
           </div>
         </div>
       </div>
     </section>
-
   </div>
 @endsection
-
-@push('lib-js')
-  {{-- Datatables --}}
-  <script src="{{ asset('vendor/datatables/datatables.min.js') }}"></script>
-@endpush
-
-@push('page-js')
-@endpush
-
-@push('css')
-  <link rel="stylesheet" href="{{ asset('vendor/datatables/datatables.min.css') }}">
-@endpush

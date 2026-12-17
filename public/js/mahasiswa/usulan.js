@@ -5,14 +5,10 @@ $(document).ready(function () {
       }
   });
 
-  var table = $("#table").DataTable({
-    dom: "tip",
-    ordering: false,
-    columnDefs: [
-      { "width": "11%", "targets" : [1, 2, 3, 4]},
-      { "width": "18%", "targets" : 5, "className": "text-center text-nowrap"},
-    ]
-  })
+  // Daftar usulan kini berupa kartu (bukan tabel); DataTables hanya dipakai jika tabel masih ada.
+  if ($("#table").length && $.fn.DataTable) {
+    $("#table").DataTable({ dom: "tip", ordering: false });
+  }
 
   $('#periode').on('change', function () {
     $("#form-periode").submit();

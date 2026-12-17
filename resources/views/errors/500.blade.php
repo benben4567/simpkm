@@ -1,7 +1,7 @@
-@extends('errors::stisla')
+@extends('errors::simpkm')
 
-@section('title', __('Server Error'))
+@section('title', 'Kesalahan Server')
 @section('code', '500')
-@section('message', __('Server Error'))
-@section('description', __('Whoopps, something went wrong.'))
-
+@section('icon', 'bi-bug')
+@section('message', 'Terjadi kesalahan pada server')
+@section('description', 'Maaf, ada yang tidak beres di sisi kami. Silakan coba beberapa saat lagi. Jika masalah berlanjut, hubungi admin SIMPKM.')

@@ -9,6 +9,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>SIM PKM | ITSK RS dr. Soepraoen</title>
+    <link href="{{ asset('img/favicon.ico') }}" rel="icon">
+
+    <!-- Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- General CSS Files -->
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}">
@@ -21,6 +26,10 @@
     <!-- Template CSS -->
     <link rel="stylesheet" href="{{ asset('vendor/stisla/css/style.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/stisla/css/components.css') }}">
+
+    <!-- Tema SIMPKM (harus setelah Stisla) -->
+    <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
 
 <body>
@@ -33,15 +42,23 @@
                         <li><a href="#" data-toggle="sidebar" class="nav-link nav-link-lg"><i class="fas fa-bars"></i></a></li>
                     </ul>
                 </form>
+                @php
+                    $role = Auth::user()->roles->pluck('name')[0] ?? '';
+                    $roleLabel = ['admin' => 'Admin', 'student' => 'Mahasiswa', 'teacher' => 'Dosen'][$role] ?? ucfirst($role);
+                    $initials = initials(Auth::user()->name);
+                @endphp
                 <ul class="navbar-nav navbar-right">
                     <li class="dropdown"><a href="#" data-toggle="dropdown" class="nav-link dropdown-toggle nav-link-lg nav-link-user">
-                            <img alt="image" src="{{ asset('vendor/stisla/img/avatar/avatar-1.png') }}" class="rounded-circle mr-1">
-                            <div class="d-sm-none d-lg-inline-block">Hai, {{ first_name(Auth::user()->name) }}</div>
+                            <span class="avatar-initial">{{ $initials ?: '?' }}</span>
+                            <span class="name">Hai, {{ first_name(Auth::user()->name) }}</span>
+                            @if ($roleLabel)
+                                <span class="role">{{ $roleLabel }}</span>
+                            @endif
                         </a>
                         <div class="dropdown-menu dropdown-menu-right">
                             <div class="dropdown-title">Menu</div>
-                            @if (Auth::user()->roles->pluck('name')[0] != 'admin')
-                                <a href="{{ Auth::user()->roles->pluck('name')[0] . '/profile' }}" class="dropdown-item has-icon">
+                            @if ($role != 'admin')
+                                <a href="{{ url($role . '/profile') }}" class="dropdown-item has-icon">
                                     <i class="far fa-user"></i> Profil
                                 </a>
                             @endif
@@ -62,10 +79,10 @@
             <div class="main-sidebar">
                 <aside id="sidebar-wrapper">
                     <div class="sidebar-brand">
-                        <a href="#">SIMPKM</a>
+                        <a href="{{ route('home') }}"><img src="{{ asset('img/logo.png') }}" alt="Logo"> <span>SIM<b>PKM</b></span></a>
                     </div>
                     <div class="sidebar-brand sidebar-brand-sm">
-                        <a href="#">SIMPKM</a>
+                        <a href="{{ route('home') }}"><img src="{{ asset('img/logo.png') }}" alt="SIMPKM"></a>
                     </div>
                     <ul class="sidebar-menu">
                         <li class="{{ set_active('home') }}"><a href="{{ route('home') }}" class="nav-link"><i class="fas fa-fire"></i><span>Dashboard</span></a></li>
@@ -177,6 +194,7 @@
 
     <!-- Template JS File -->
     <script src="{{ asset('vendor/stisla/js/scripts.js') }}"></script>
+    <script src="{{ asset('js/dashboard.js') }}"></script>
 
     <!-- Page Specific JS File -->
     <script>

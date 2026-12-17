@@ -3,156 +3,139 @@
   <div class="main-content">
     <section class="section">
       <div class="section-header">
-        <h1>Usulan Proposal</h1>
+        <h1>Usulan PKM</h1>
       </div>
       <div class="section-body">
         @if (session('success'))
-        <div class="row">
-          <div class="col-12">
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-                <span class="sr-only">Close</span>
-              </button>
-              <strong>Berhasil!</strong> Usulan PKM telah disimpan, cek status secara berkala.
-            </div>
+          <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+            <strong>Berhasil!</strong> Usulan PKM telah disimpan, cek status secara berkala.
           </div>
-        </div>
         @elseif (session('error'))
-        <div class="row">
-          <div class="col-12">
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-              <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-                <span class="sr-only">Close</span>
-              </button>
-              <strong>Gagal!</strong> Usulan PKM gagal disimpan, silahkan ulangi kembali.
-            </div>
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <button type="button" class="close" data-dismiss="alert" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+            <strong>Gagal!</strong> Usulan PKM gagal disimpan, silakan ulangi kembali.
           </div>
-        </div>
         @endif
-        <div class="row">
-          <div class="col-lg-12">
-            <div class="alert alert-info alert-has-icon">
-              <div class="alert-icon"><i class="far fa-lightbulb"></i></div>
-              <div class="alert-body">
-                <div class="alert-title">Perhatian</div>
-                @if ($now)
-                  @if($now['pendaftaran'] == 'tutup')
-                    <strong>Usulan Proposal Tahun {{ $now['tahun'] }} ditutup/belum dibuka.</strong> Peserta tidak dapat membuat usulan baru ataupun menghapus usulan yang telah dibuat.
+
+        {{-- Informasi periode --}}
+        @if ($now)
+          @if ($now['pendaftaran'] == 'tutup')
+            <div class="callout closed">
+              <i class="fas fa-lock"></i>
+              <div>
+                <b>Pendaftaran usulan tahun {{ $now['tahun'] }} ditutup / belum dibuka</b>
+                <p>Peserta tidak dapat membuat usulan baru ataupun menghapus usulan yang telah dibuat.</p>
+              </div>
+            </div>
+          @else
+            <div class="callout open">
+              <i class="fas fa-door-open"></i>
+              <div>
+                <b>Pendaftaran usulan tahun {{ $now['tahun'] }} dibuka</b>
+                <p>Pengusulan PKM <strong>hanya</strong> dilakukan oleh Ketua Kelompok. Anggota cukup melengkapi <a href="{{ route('profile.index') }}">Data Diri</a> saja.
+                  Lihat <a href="{{ route('panduan.index') }}">Panduan SIM</a> untuk informasi lebih lanjut.</p>
+              </div>
+            </div>
+          @endif
+        @else
+          <div class="callout closed">
+            <i class="fas fa-lock"></i>
+            <div><b>Usulan proposal tahun {{ date('Y') }} belum dibuka.</b></div>
+          </div>
+        @endif
+
+        {{-- Toolbar --}}
+        <div class="toolbar">
+          <form action="{{ route('proposal.index') }}" method="get" id="form-periode" class="period-select">
+            <label for="periode">Periode</label>
+            <select class="form-control" name="periode" id="periode">
+              @foreach($periods as $period)
+                <option value="{{ $period->id }}" {{ ($periode ?? '') == $period->id ? 'selected' : '' }}>{{ $period->tahun }}</option>
+              @endforeach
+            </select>
+          </form>
+          <div class="spacer"></div>
+          @if ($now)
+            @if ($now['pendaftaran'] == 'buka')
+              <a class="btn btn-primary btn-usulan" href="{{ route('proposal.create', ['periode' => $now['hash']]) }}" role="button"><i class="fas fa-plus mr-1"></i> Usulan Baru</a>
+            @else
+              <span class="d-inline-block" data-toggle="tooltip" title="Pendaftaran usulan sedang ditutup">
+                <button class="btn btn-secondary" type="button" disabled style="pointer-events: none;"><i class="fas fa-plus mr-1"></i> Usulan Baru</button>
+              </span>
+            @endif
+          @endif
+        </div>
+
+        {{-- Daftar usulan --}}
+        @if ($student->proposals->isEmpty())
+          <div class="card">
+            <div class="empty-state">
+              <i class="far fa-folder-open"></i>
+              <b>Belum ada usulan pada periode ini</b>
+              @if ($now && $now['pendaftaran'] == 'buka')
+                Jika Anda Ketua Kelompok, klik <strong>Usulan Baru</strong> untuk mengajukan proposal. Jika Anda anggota, usulan akan muncul di sini setelah ketua menambahkan Anda.
+              @else
+                Usulan yang Anda ajukan atau ikuti sebagai anggota akan muncul di sini.
+              @endif
+            </div>
+          </div>
+        @else
+          <div class="proposal-cards">
+            @foreach($student->proposals as $proposal)
+              @php
+                $isKetua = $proposal->pivot->jabatan == 'Ketua';
+                $periodeTutup = $proposal->period->pendaftaran == 'tutup';
+                $bisaUbah = ! $periodeTutup && $proposal->status == 'kompilasi';
+              @endphp
+              <div class="p-card">
+                <div>
+                  <div class="tags">
+                    <span class="role-pill">{{ $proposal->skema }}</span>
+                    <span class="role-pill {{ $isKetua ? 'pembimbing' : '' }}"><i class="fas {{ $isKetua ? 'fa-crown' : 'fa-user' }} mr-1"></i>{{ $proposal->pivot->jabatan }}</span>
+                    <span class="status-pill {{ $proposal->status }}">{{ $proposal->status ?: '-' }}</span>
+                  </div>
+                  <h3><a href="{{ route('proposal.show', ['id' => $proposal->id]) }}" class="text-reset">{{ $proposal->judul }}</a></h3>
+                  <div class="sub">Periode {{ $proposal->period->tahun }}</div>
+                </div>
+
+                <div class="p-actions">
+                  {{-- Anggota --}}
+                  @if ($periodeTutup)
+                    <button class="btn btn-sm btn-light is-disabled" type="button" data-toggle="tooltip" title="Periode ditutup"><i class="fas fa-users"></i> Anggota</button>
                   @else
-                    Pengusulan PKM <strong>hanya</strong> dilakukan oleh Ketua Kelompok masing-masing PKM. Anggota kelompok cukup sampai melengkapi <strong>Data Diri</strong> saja. Silahkan baca <a class="btn btn-primary btn-sm" href="{{ route('panduan.index') }}" role="button">Panduan SIM</a> pada menu disamping untuk informasi lebih lanjut.
+                    <a class="btn btn-sm btn-light" href="{{ route('proposal.member', ['id' => $proposal->id]) }}" role="button"><i class="fas fa-users"></i> Anggota</a>
                   @endif
-                @else
-                  <strong>Usulan Proposal Tahun {{ date('Y') }} belum dibuka.</strong>
-                @endif
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-12">
-            <div class="card">
-              <div class="card-body p-2">
-                <div class="row">
-                  <div class="col-md-3">
-                    <form action="{{ route('proposal.index') }}" method="get" id="form-periode">
-                      <div class="form-group">
-                        <select class="form-control selectric" name="periode" id="periode">
-                          @foreach($periods as $period)
-                            <option value="{{ $period->id }}" {{ ($periode ?? '') == $period->id ? 'selected' : '' }}>{{ $period->tahun }}</option>
-                          @endforeach
-                        </select>
-                      </div>
-                    </form>
-                  </div>
-                  <div class="col-md-2">
-                    <div class="form-group">
-                      @if ($now)
-                        @if($now['pendaftaran'] == 'buka')
-                          <a class="form-control btn btn-lg btn-primary btn-usulan" href="{{ route('proposal.create', ['periode' => $now['hash']]) }}" role="button"><i class="fas fa-plus"></i> Usulan Baru</a>
-                        @else
-                          <a class="form-control btn btn-lg btn-secondary" href="#" role="button"><i class="fas fa-plus"></i> Usulan Baru</a>
-                        @endif
-                      @endif
-                    </div>
-                  </div>
+
+                  {{-- Review --}}
+                  @if ($proposal->status == 'kompilasi')
+                    <button class="btn btn-sm btn-light is-disabled" type="button" data-toggle="tooltip" title="Review tersedia setelah reviewer ditentukan"><i class="fas fa-user-edit"></i> Review</button>
+                  @else
+                    <a class="btn btn-sm btn-primary" href="{{ route('proposal.review', ['id' => $proposal->id]) }}" role="button"><i class="fas fa-user-edit"></i> Review</a>
+                  @endif
+
+                  {{-- Ubah / Hapus (khusus ketua) --}}
+                  @if ($isKetua)
+                    @if ($bisaUbah)
+                      <a class="btn btn-sm btn-warning" data-toggle="tooltip" title="Ubah usulan" href="{{ route('proposal.edit', ['id' => $proposal->id]) }}" role="button"><i class="fas fa-pencil-alt"></i></a>
+                      <form action="{{ route('proposal.delete') }}" class="form-delete" method="post">
+                        @csrf
+                        @method('delete')
+                        <input type="hidden" name="id" value="{{ $proposal->id }}">
+                        <button type="button" class="btn btn-sm btn-danger btn-delete" data-toggle="tooltip" title="Hapus usulan"><i class="fas fa-trash-alt"></i></button>
+                      </form>
+                    @else
+                      <button class="btn btn-sm btn-light is-disabled" type="button" data-toggle="tooltip" title="{{ $periodeTutup ? 'Periode ditutup' : 'Usulan sudah diproses, tidak bisa diubah' }}"><i class="fas fa-pencil-alt"></i></button>
+                      <button class="btn btn-sm btn-light is-disabled" type="button" data-toggle="tooltip" title="{{ $periodeTutup ? 'Periode ditutup' : 'Usulan sudah diproses, tidak bisa dihapus' }}"><i class="fas fa-trash-alt"></i></button>
+                    @endif
+                  @endif
                 </div>
-                <div class="row">
-                  <div class="col-12">
-                    <div class="table-responsive">
-                      <table class="table table-striped table-md" id="table" style="width: 100%;">
-                        <thead>
-                          <tr class=text-center>
-                            <th>Judul</th>
-                            <th>Jabatan</th>
-                            <th>Status Usulan</th>
-                            <th>Anggota</th>
-                            <th>Review</th>
-                            <th>Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @foreach($student->proposals as $proposal)
-                          <tr class="text-center">
-                            <td class="text-left">
-                              <strong>{{ $proposal->judul }}</strong></br>
-                              <span>{{ $proposal->skema }}</span>
-                            </td>
-                            <td>{{ $proposal->pivot->jabatan }}</td>
-                            <td>
-                              @if($proposal->status == "kompilasi")
-                                <span class="badge badge-primary">Kompilasi</span>
-                              @elseif($proposal->status == "proses")
-                                <span class="badge badge-warning">Proses</span>
-                              @else
-                                <span class="badge badge-success">Selesai</span>
-                              @endif
-                            </td>
-                            <td>
-                                @if($proposal->period->pendaftaran == 'tutup')
-                                  <button class="btn btn-sm btn-secondary" type="button" data-toggle="tooltip" data-placement="bottom" title="Anggota"><i class="fas fa-users"></i></a>
-                                @else
-                                  <a class="btn btn-sm btn-primary mx-1" data-toggle="tooltip" data-placement="bottom" title="Anggota" href="{{ route('proposal.member', ["id" => $proposal->id]) }}" role="button"><i class="fas fa-users"></i></a>
-                                @endif
-                            </td>
-                            <td>
-                              @if ($proposal->status == 'kompilasi')
-                                <a class="btn btn-sm btn-secondary mx-1" data-toggle="tooltip" data-placement="bottom" title="Review" href="#" role="button" disabled><i class="fas fa-user-edit"></i></a>
-                              @else
-                                <a class="btn btn-sm btn-primary mx-1" data-toggle="tooltip" data-placement="bottom" title="Review" href="{{ route('proposal.review', ["id" => $proposal->id]) }}" role="button"><i class="fas fa-user-edit"></i></a>
-                              @endif
-                            </td>
-                            <td>
-                              @if($proposal->pivot->jabatan == "Ketua")
-                                @if($proposal->period->pendaftaran == 'tutup' || $proposal->status != 'kompilasi')
-                                  <button class="btn btn-sm btn-secondary mx-1" type="button" data-toggle="tooltip" data-placement="bottom" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-                                  <button class="btn btn-sm btn-secondary mx-1" type="button" data-toggle="tooltip" data-placement="bottom" title="Hapus"><i class="fas fa-trash-alt"></i></button>
-                                @else
-                                <div class="div">
-                                    <a class="btn btn-sm btn-warning" data-toggle="tooltip" data-placement="bottom" title="Edit" href="{{ route('proposal.edit', ["id" => $proposal->id]) }}" role="button"><i class="fas fa-pencil-alt"></i></a>
-                                    <form action="{{ route('proposal.delete') }}" class="form-delete" method="post">
-                                      @csrf
-                                      @method('delete')
-                                      <input type="hidden" name="id" value="{{ $proposal->id }}">
-                                      <button type="button" class="btn btn-sm btn-danger btn-delete" data-toggle="tooltip" data-placement="bottom" title="Hapus"><i class="fas fa-trash-alt"></i></button>
-                                    </form>
-                                </div>
-                                  {{-- <a class="btn btn-sm btn-danger btn-delete" data-toggle="tooltip" data-placement="bottom" data-id="{{ $proposal->id }}" title="Hapus" href="#" role="button"><i class="fas fa-times"></i></a> --}}
-                                @endif
-                              @endif
-                            </td>
-                          </tr>
-                          @endforeach
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
+
+                @include('pages.student.partials.progress-steps', ['status' => $proposal->status])
               </div>
-            </div>
+            @endforeach
           </div>
-        </div>
+        @endif
       </div>
     </section>
 
@@ -161,15 +144,12 @@
       <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="exampleModalLabel">Download</h5>
-            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-              <span aria-hidden="true">&times;</span>
-            </button>
+            <h5 class="modal-title">Download</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
           </div>
           <div class="modal-body">
             <div class="row">
               <div class="col-6">
-
                 <div class="float-right">
                   <form action="{{ route('proposal.download.berita') }}" id="form-berita" method="get" class="d-none">
                     @csrf
@@ -184,31 +164,17 @@
                     @csrf
                     <input type="text" name="id">
                   </form>
-                  <a class="btn btn-sq btn-warning btn-penilaian" href="" ><span><i class="fa fa-copy fa-3x"></i><br> Form Penilaian</span></a>
-              </div>
+                  <a class="btn btn-sq btn-warning btn-penilaian" href=""><span><i class="fa fa-copy fa-3x"></i><br> Form Penilaian</span></a>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-
   </div>
 @endsection
 
-@push('lib-js')
-  {{-- Datatables --}}
-  <script src="{{ asset('vendor/datatables/datatables.min.js') }}"></script>
-  {{-- Selectric --}}
-  <script src="{{ asset('vendor/selectric/public/jquery.selectric.min.js') }}"></script>
-@endpush
-
 @push('page-js')
   <script src="{{ asset('js/mahasiswa/usulan.js') }}"></script>
-@endpush
-
-@push('css')
-  <link rel="stylesheet" href="{{ asset('vendor/datatables/datatables.min.css') }}">
-  {{-- Selectric --}}
-  <link rel="stylesheet" href="{{ asset('vendor/selectric/public/selectric.css') }}">
 @endpush
