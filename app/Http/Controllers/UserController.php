@@ -7,8 +7,6 @@ use App\Imports\StudentImport;
 use App\Imports\TeacherImport;
 use App\Models\Major;
 use App\Services\UserService;
-use App\Models\Teacher;
-use App\Models\Student;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;

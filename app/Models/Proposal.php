@@ -50,6 +50,14 @@ class Proposal extends Model
         return $this->hasMany(Review::class);
     }
 
+    // Nama file unggahan: SKEMA_7-kata-judul_SUFFIX.pdf
+    public static function fileName($skema, $judul, $suffix)
+    {
+        $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(\Illuminate\Support\Str::words((string) $judul, 7, '')));
+
+        return $skema . '_' . trim($title, '-') . '_' . $suffix . '.pdf';
+    }
+
     public function scopeLolos($query)
     {
         return $query->where('status', '=', 'lolos');

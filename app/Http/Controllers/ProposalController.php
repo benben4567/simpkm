@@ -10,12 +10,10 @@ use App\Helpers\CloudStorage;
 use Illuminate\Support\Facades\Log;
 use App\Models\Teacher;
 use App\Models\Proposal;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use App\Helpers\ResponseFormatter;
 use Illuminate\Support\Facades\DB;
 use App\Services\AdminProposalService;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class ProposalController extends Controller

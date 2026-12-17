@@ -5,15 +5,11 @@ namespace App\Jobs;
 use App\Helpers\CloudStorage;
 use App\Models\Proposal;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class UploadReview implements ShouldQueue
 {
@@ -47,8 +43,7 @@ class UploadReview implements ShouldQueue
             throw new \Exception("Proposal not found: {$this->id_proposal}");
         }
 
-        $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($proposal->judul, 7, '')));
-        $filename = $proposal->skema . '_' . $title . '_' . time() . '.pdf';
+        $filename = Proposal::fileName($proposal->skema, $proposal->judul, time());
 
         $upload = CloudStorage::upload($proposal->period->tahun . '/review', file_get_contents($this->tempPath), $filename);
         if (!$upload['status']) {

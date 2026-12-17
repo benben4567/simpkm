@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Helpers\CloudStorage;
 use App\Models\Proposal;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class AdminProposalService
 {

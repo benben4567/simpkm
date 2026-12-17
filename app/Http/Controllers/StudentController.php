@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseFormatter;
 use App\Models\Major;
-use App\Models\Student;
 use App\Models\User;
 use App\Services\AccountService;
 use App\Services\GetStudentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 

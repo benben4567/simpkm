@@ -96,7 +96,7 @@ Data lokal (salinan production): **381 dari 510 akun** masih berpassword = usern
 - [x] Pesan error redirect tampil sebagai popup di semua halaman (sebelumnya pesan "file tidak tersedia" tidak pernah terlihat di halaman review)
 - [x] Keamanan (review otomatis commit Tahap 1–3): hapus usulan dengan `id[]` array bisa menghapus proposal orang lain → helper akses menolak non-string & destroy memakai model terotorisasi; admin menonaktifkan akun pending tidak bisa dibatalkan lewat link aktivasi
 - [x] Test: `tests/Feature/BrokenFeaturesTest.php` (+ tambahan di StudentProposalAccessTest, AdminAccountTest)
-- [ ] **Keputusan:** 5 skema tanpa template Form Penilaian — PKM-RE (40 proposal), PKM-GFT (8), PKM-RSH (7), PKM-KI (3), PKM-VGK (1). Sekarang tampil pesan "Template … belum tersedia". Sediakan `public/template/<SKEMA>.rtf`, atau tentukan pemetaan ke template lama (mis. RE/RSH → PKM-R?)
+- [ ] **Keputusan:** (folder `~/Downloads/template` 3 Mar 2025 = isi `public/template` yang sama, tidak ada template skema baru) 5 skema tanpa template Form Penilaian — PKM-RE (40 proposal), PKM-GFT (8), PKM-RSH (7), PKM-KI (3), PKM-VGK (1). Sekarang tampil pesan "Template … belum tersedia". Sediakan `public/template/<SKEMA>.rtf`, atau tentukan pemetaan ke template lama (mis. RE/RSH → PKM-R?)
 - [ ] Sisa null-safety kecil di admin (`AdminProposalService@update/nilai` sudah terlindungi validasi; `checkNim` admin bila kode prodi Siakad tidak ada di tabel majors)
 
 ## Tahap 5 — Konfigurasi & deploy production (dicek manual, nilai production tidak terlihat dari repo)
@@ -115,12 +115,13 @@ Urutan deploy hasil Tahap 1–3:
 - [ ] `.env`: hapus key `AWS_*` ganda
 - [ ] Setelah deploy: `php artisan route:cache` ulang (route aktivasi baru)
 
-## Tahap 6 — Rapikan kode & test
+## Tahap 6 — Rapikan kode & test ✅ 2026-12-17
 
-- [~] Satukan logika duplikat 3 `ProposalController`: form, berita acara (`ProposalDocument`) & unduh file (`CloudStorage::downloadResponse`) sudah; sisa: slug nama file
-- [ ] `Student@update`: hapus cabang if/else yang identik
-- [ ] Test fitur: upload (Storage fake), job (Queue fake), alur dosen, alur admin
-- [ ] Hapus `laravel/dusk` bila tidak dipakai; bersihkan kode mati (`scopeLolos` setelah Tahap 8)
+- [x] Logika duplikat 3 `ProposalController` disatukan: dokumen (`ProposalDocument`), unduh file (`CloudStorage::downloadResponse`, `Review::forDownload`), nama file (`Proposal::fileName`)
+- [x] `Student@update`: cabang if/else identik dihapus (Tahap 2)
+- [x] Test fitur: upload & job (Storage fake), alur dosen, alur admin, pengajuan usulan baru — total 48 test
+- [x] `laravel/dusk` dihapus (satu-satunya test browser tidak cocok dengan form login: field `email` vs `username`, tidak pernah bisa lolos); import tak terpakai dibersihkan
+- [ ] `scopeLolos` — tunggu Tahap 8 (fitur seleksi internal)
 
 ## Tahap 7 — Upgrade Laravel (proyek tersendiri)
 
@@ -147,3 +148,5 @@ Urutan deploy hasil Tahap 1–3:
 | 2026-12-17 | 2 | OAuth client Drive terhapus → perintah migrate-drive & privatize-files siap, menunggu kredensial baru & deploy |
 | 2026-12-17 | 3 | Akun admin via link email, reset aman, import diperbaiki, SIM terenkripsi, wajib ganti password default (381 akun); 39 test lolos |
 | 2026-12-17 | 4 | Dokumen form/BA disatukan & diperbaiki, export/periode/validasi admin, halaman tanpa periode, 2 temuan review keamanan ditutup; 46 test lolos; 5 skema tanpa template |
+| 2026-12-17 | 4 | Path template dibatasi nama skema sederhana + validasi skema/tahun/dosen saat pengajuan (temuan review) |
+| 2026-12-17 | 6 | Nama file disatukan, Dusk dihapus, import dibersihkan, test pengajuan usulan; 48 test lolos |

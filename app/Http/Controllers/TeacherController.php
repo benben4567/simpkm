@@ -6,7 +6,6 @@ use App\Helpers\ResponseFormatter;
 use App\Models\User;
 use App\Services\AccountService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 

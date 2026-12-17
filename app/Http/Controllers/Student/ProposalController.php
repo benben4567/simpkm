@@ -17,9 +17,7 @@ use App\Models\Review;
 use App\Models\Student;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Codedge\Fpdf\Facades\Fpdf;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
@@ -103,8 +101,7 @@ class ProposalController extends Controller
                 $periode = Period::where('tahun', $request->input('tahun'))->firstOrFail();
 
                 // Buat nama file yang unik
-                $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($request->input('judul'), 7, '')));
-                $filename = $request->input('skema') . '_' . $title . '_' . time() . '.pdf';
+                $filename = Proposal::fileName($request->input('skema'), $request->input('judul'), time());
 
                 // Simpan file sementara
                 $tempDir = storage_path('app/temp_proposal');
@@ -186,8 +183,7 @@ class ProposalController extends Controller
                     // Review awal ("Usulan Proposal Awal") menyimpan file pengajuan; review dosen tidak disentuh.
                     $awal = $proposal->reviews()->oldest()->first();
 
-                    $title = preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::words($request->input('judul'), 7, '')));
-                    $filename = $proposal->skema . '_' . $title . '_' . Str::random(7) . '.pdf';
+                    $filename = Proposal::fileName($proposal->skema, $request->input('judul'), Str::random(7));
 
                     $file = CloudStorage::upload($proposal->period->tahun . '/proposal', $request->file('file'), $filename);
                     if (!$file['status']) {

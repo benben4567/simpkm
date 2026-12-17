@@ -112,6 +112,27 @@ class ProposalStorageTest extends TestCase
         $this->assertSame('Uji Coba Judul', $this->proposal->fresh()->judul);
     }
 
+    public function test_pengajuan_usulan_baru_tersimpan_lengkap()
+    {
+        \Illuminate\Support\Facades\DB::table('ref_skema')->insert(['nama' => 'PKM-K', 'kepanjangan' => 'Kewirausahaan', 'is_aktif' => 1]);
+        $dosen = $this->dosen->teacher()->create(['nidn' => 'd1', 'nama' => 'Dosen', 'major_id' => $this->ketua->student->major_id]);
+        $this->proposal->delete();
+
+        $this->actingAs($this->ketua)->post('/student/usulan/store', [
+            'tahun' => 2026, 'skema' => 'PKM-K', 'dosen' => $dosen->id,
+            'judul' => 'Aplikasi Kopi: Pemasaran Digital UMKM Malang Raya 2026 Edisi Baru', 'file' => $this->pdf('u.pdf', 'USULAN'),
+        ])->assertSessionHas('success');
+
+        $p = Proposal::where('skema', 'PKM-K')->firstOrFail();
+        $this->assertSame('kompilasi', $p->status);
+        $this->assertSame($this->ketua->student->id, $p->ketua->first()->id);
+        $this->assertSame($dosen->id, $p->pembimbing->first()->id);
+
+        $awal = $p->reviews()->first();
+        $this->assertMatchesRegularExpression('#^simpkm/2026/proposal/PKM-K_aplikasi-kopi-pemasaran-digital-umkm-malang-raya_\d+\.pdf$#', $awal->file_path);
+        $this->assertSame('USULAN', Storage::disk('s3')->get($awal->file_path));
+    }
+
     public function test_upload_gagal_membatalkan_pengajuan()
     {
         $cloud = \Mockery::mock(\Illuminate\Contracts\Filesystem\Cloud::class);
