@@ -9,10 +9,10 @@ Aturan kerja:
 
 ## Status saat ini (2026-12-17)
 
-- Semua perbaikan Tahap 1–4 & 6, redesign tampilan, dan template email sudah di `master` GitHub (`1273abf`). **Belum di-deploy ke production.**
+- Semua perbaikan Tahap 1–4 & 6, redesign tampilan, template email, dan konfigurasi SES sudah di `master` GitHub dan **sudah di-deploy ke production** (2026-12-17). Email SES terkirim; file Google Drive lama sudah dimigrasi ke S3.
 - 54 test lolos (sqlite). Branch kerja `fix/audit-keamanan` sudah di-merge & dihapus.
 - Berikutnya: deploy (Tahap 5) → setelah stabil: upgrade Laravel (Tahap 7) / fitur baru (Tahap 8).
-- Menunggu dari pemilik: kredensial Google Drive baru (migrasi file lama), template Form Penilaian untuk 5 skema baru.
+- Sisa deploy: `simpkm:privatize-files`, hapus file import lama di `storage/app/public/excel`, umumkan wajib ganti password. Menunggu: template Form Penilaian untuk 5 skema baru.
 
 ---
 
@@ -62,11 +62,11 @@ Temuan data (dicek read-only ke bucket production `data-simpkm` @ is3.cloudhost.
 - [x] Test: `tests/Feature/ProposalStorageTest.php` (Storage fake, tidak menyentuh bucket)
 - [x] Keputusan 2026-12-17: file Drive masih ada semua → migrasi ke S3. Penyebab tidak terbaca: **OAuth client Google di `.env` sudah dihapus** (`deleted_client`)
 - [x] Perintah `php artisan simpkm:migrate-drive [--dry-run] [--limit=N]` (aman diulang, kolom `file` asal tidak diubah) + test
-- [ ] **Anda:** buat OAuth client baru (Google Cloud Console → Drive API) dengan akses ke folder Drive lama, isi `GOOGLE_DRIVE_CLIENT_ID/SECRET/REFRESH_TOKEN` di `.env` production
-- [ ] Production: `simpkm:migrate-drive --dry-run` → semua bisa diakses → `simpkm:migrate-drive`
+- [x] **Anda:** buat OAuth client baru (Google Cloud Console → Drive API) dengan akses ke folder Drive lama, isi `GOOGLE_DRIVE_CLIENT_ID/SECRET/REFRESH_TOKEN` di `.env` production
+- [x] Production 2026-12-17: dry-run 483 baris / 438 file Drive unik semua bisa diakses → `--limit=5` dicek unduh → migrasi penuh selesai (file hasil migrasi di `simpkm/<tahun>/<proposal|review>/legacy/`, private)
 - [x] Keputusan 2026-12-17: file lama boleh private asal tetap bisa diakses (signed URL) → perintah `php artisan simpkm:privatize-files [--dry-run]` + test
 - [ ] Production, SETELAH deploy kode signed URL: `simpkm:privatize-files` (kode lama memakai URL publik, jadi jangan sebelum deploy)
-- [ ] Hapus provider Google Drive (`config/app.php`, `nao-pon/flysystem-google-drive`) setelah migrasi selesai
+- [ ] Hapus provider Google Drive (`config/app.php`, `nao-pon/flysystem-google-drive`, `google/apiclient`, `LegacyDriveFetcher`, `simpkm:migrate-drive`) — migrasi sudah selesai; juga membuka jalan upgrade Laravel (Tahap 7)
 - [~] Queue tetap `sync` (sengaja): upload ≤5 MB, dan dengan sync mahasiswa langsung tahu kalau upload gagal. Pindah ke `database` + worker hanya kalau upload terasa lambat; job sudah siap (`$tries`, `failed()`)
 
 ## Tahap 3 — Password & akun dari admin ✅ 2026-12-17
@@ -112,14 +112,14 @@ Urutan deploy (kode di `master`):
 1. Pastikan SMTP production jalan (`MAIL_FROM_ADDRESS` dll.) — aktivasi, reset, import bergantung pada email. `APP_URL` = alamat publik `https://…` (logo email & link aktivasi memakai APP_URL)
 2. Deploy kode → `composer install --no-dev` → `php artisan migrate` → `php artisan config:cache && php artisan route:cache && php artisan view:clear`
 3. `php artisan simpkm:privatize-files --dry-run` lalu tanpa `--dry-run`
-4. Setelah kredensial Google baru diisi: `simpkm:migrate-drive --dry-run` lalu tanpa `--dry-run`
+4. ~~Setelah kredensial Google baru diisi: `simpkm:migrate-drive`~~ ✅ selesai 2026-12-17
 5. File import lama di `storage/app/public/excel` (bisa diunduh publik, berisi data mahasiswa): periksa & hapus di server production
 6. Umumkan ke pengguna: 381 akun berpassword = username akan diminta ganti password saat login berikutnya
 
 
-- [ ] Email via Amazon SES. `MAIL_MAILER=ses` memakai `MAIL_AWS_ACCESS_KEY_ID`, `MAIL_AWS_SECRET_ACCESS_KEY`, `MAIL_AWS_DEFAULT_REGION` (secret key apa adanya; `MAIL_HOST/PORT/USERNAME/PASSWORD` tidak dipakai). Bila `MAIL_MAILER=smtp` ke `email-smtp.<region>.amazonaws.com`: `MAIL_PASSWORD` = hasil `php artisan simpkm:ses-smtp-password` (bukan secret key mentah)
+- [x] Email via Amazon SES. `MAIL_MAILER=ses` memakai `MAIL_AWS_ACCESS_KEY_ID`, `MAIL_AWS_SECRET_ACCESS_KEY`, `MAIL_AWS_DEFAULT_REGION` (secret key apa adanya; `MAIL_HOST/PORT/USERNAME/PASSWORD` tidak dipakai). Bila `MAIL_MAILER=smtp` ke `email-smtp.<region>.amazonaws.com`: `MAIL_PASSWORD` = hasil `php artisan simpkm:ses-smtp-password` (bukan secret key mentah)
 - [ ] `MAIL_FROM_ADDRESS` = alamat/domain terverifikasi di SES; akun SES sudah keluar dari **sandbox** (di sandbox hanya bisa kirim ke alamat terverifikasi → email aktivasi mahasiswa gagal)
-- [ ] `php artisan simpkm:mail-check email@tujuan` → semua cek lolos & email uji sampai
+- [x] `php artisan simpkm:mail-check email@tujuan` → email uji sampai (2026-12-17)
 - [ ] `APP_URL` = alamat publik https (logo email, link aktivasi)
 - [ ] `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`
 - [ ] CORS bukan `*`; `TrustProxies` sesuai server
@@ -173,3 +173,4 @@ Urutan deploy (kode di `master`):
 | 2026-12-17 | — | Redesign tampilan di-commit & push; `graphify-out/` di-gitignore |
 | 2026-12-17 | — | Email: teks Indonesia + tema SIMPKM; 49 test lolos; push `1273abf` |
 | 2026-12-17 | — | Amazon SES: kredensial `MAIL_AWS_*` (dulu tertukar dengan kunci S3), `simpkm:ses-smtp-password` (rumus resmi AWS, dites vs skrip Python AWS), `simpkm:mail-check`; 54 test lolos |
+| 2026-12-17 | 5 | Deploy production. `composer install --no-dev` gagal karena pemilik file campur (`upti`/`www`) → `chown -R www:www` + jalankan semua perintah dengan `sudo -u www`. Email SES OK, migrasi Drive → S3 selesai |
