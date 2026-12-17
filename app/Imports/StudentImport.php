@@ -23,7 +23,7 @@ class StudentImport implements ToCollection, WithMultipleSheets, WithHeadingRow
     ];
   }
 
-  public function collection(Collection $rows)
+  public function collection(Collection $rows): void
   {
     $accounts = app(AccountService::class);
 
