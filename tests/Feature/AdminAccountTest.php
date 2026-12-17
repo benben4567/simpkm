@@ -115,6 +115,18 @@ class AdminAccountTest extends TestCase
         $this->assertSame('nonaktif', $dosen->fresh()->status);
     }
 
+    public function test_email_aktivasi_dan_reset_berbahasa_indonesia()
+    {
+        foreach ([false, true] as $reset) {
+            $html = (string) (new ActivateAccount(4320, $reset))->toMail($this->admin)->render();
+            foreach (['Regards', 'having trouble', 'All rights reserved', 'Hello!'] as $en) {
+                $this->assertStringNotContainsString($en, $html);
+            }
+            $this->assertStringContainsString('Salam', $html);
+            $this->assertStringContainsString('ke browser Anda', $html);
+        }
+    }
+
     public function test_reset_gagal_kirim_email_password_lama_tetap()
     {
         $dosen = $this->user('0702', 'teacher', 'lama-12345');
