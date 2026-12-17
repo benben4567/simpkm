@@ -25,6 +25,10 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        //
+        // Log Viewer (opcodesio/log-viewer) memakai route & middleware sendiri, BUKAN middleware `admin`.
+        // Tanpa gate ini paket mengizinkan semua orang (termasuk tamu) membaca/mengunduh/menghapus log.
+        Gate::define('viewLogViewer', function ($user = null) {
+            return $user !== null && $user->hasRole('admin') && $user->status === 'aktif';
+        });
     }
 }

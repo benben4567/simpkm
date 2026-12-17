@@ -117,8 +117,8 @@ Route::group(['middleware' => ['admin'], 'prefix' => 'admin'], function () {
     
     // Monitoring
     Route::group(['prefix' => 'monitoring', 'as' => 'monitoring.'], function () {
-        Route::get('/log-error', ['as' => 'log-error', 'uses' => '\Opcodes\Monitoring\Http\Controllers\LogViewerController@index']);
-        
+        // Log Error: disajikan opcodesio/log-viewer di config('log-viewer.route_path'), dibatasi gate viewLogViewer.
+
         // Database
         Route::group(['prefix' => 'database', 'as' => 'database.'], function () {
             Route::get('/', ['as' => 'index', 'uses' => 'BackupController@index']);

@@ -6,7 +6,7 @@
 
 <li class="menu-header">Monitoring</li>
 <li class="{{ set_active('monitoring.database.index') }}"><a class="nav-link" href="{{ route('monitoring.database.index') }}"><i class="fas fa-database"></i> <span>Database</span></a></li>
-<li class="{{ set_active('monitoring.log-error') }}"><a class="nav-link" href="{{ route('monitoring.log-error') }}"><i class="fas fa-bug"></i> <span>Log Error</span></a></li>
+<li class="{{ set_active('log-viewer.index') }}"><a class="nav-link" href="{{ route('log-viewer.index') }}"><i class="fas fa-bug"></i> <span>Log Error</span></a></li>
 <li class="#"><a class="nav-link" href="#"><i class="fas fa-sort-numeric-up-alt"></i> <span>Queue</span></a></li>
 
 <li class="menu-header">Manajemen</li>
