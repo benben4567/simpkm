@@ -51,7 +51,7 @@ class ProposalsExport implements FromQuery, WithHeadings, WithMapping
     ];
   }
 
-  public function query()
+  public function query(): \Illuminate\Database\Eloquent\Builder
   {
 
     $proposal = Proposal::with([
