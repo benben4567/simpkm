@@ -7,6 +7,13 @@ Aturan kerja:
 - Test hanya di sqlite in-memory. Jalankan `php artisan config:clear` dulu; `tests/TestCase.php` menolak jalan kalau koneksi bukan sqlite.
 - Setiap tahap: perbaikan + test fitur yang membuktikan celah/bug tertutup.
 
+## Status saat ini (2026-12-17)
+
+- Semua perbaikan Tahap 1–4 & 6, redesign tampilan, dan template email sudah di `master` GitHub (`1273abf`). **Belum di-deploy ke production.**
+- 54 test lolos (sqlite). Branch kerja `fix/audit-keamanan` sudah di-merge & dihapus.
+- Berikutnya: deploy (Tahap 5) → setelah stabil: upgrade Laravel (Tahap 7) / fitur baru (Tahap 8).
+- Menunggu dari pemilik: kredensial Google Drive baru (migrasi file lama), template Form Penilaian untuk 5 skema baru.
+
 ---
 
 ## Tahap 0 — Sudah selesai
@@ -101,19 +108,24 @@ Data lokal (salinan production): **381 dari 510 akun** masih berpassword = usern
 
 ## Tahap 5 — Konfigurasi & deploy production (dicek manual, nilai production tidak terlihat dari repo)
 
-Urutan deploy hasil Tahap 1–3:
-1. Pastikan SMTP production jalan (`MAIL_FROM_ADDRESS` dll.) — aktivasi, reset, import bergantung pada email
-2. Deploy kode → `php artisan migrate` → `php artisan config:cache && php artisan route:cache`
+Urutan deploy (kode di `master`):
+1. Pastikan SMTP production jalan (`MAIL_FROM_ADDRESS` dll.) — aktivasi, reset, import bergantung pada email. `APP_URL` = alamat publik `https://…` (logo email & link aktivasi memakai APP_URL)
+2. Deploy kode → `composer install --no-dev` → `php artisan migrate` → `php artisan config:cache && php artisan route:cache && php artisan view:clear`
 3. `php artisan simpkm:privatize-files --dry-run` lalu tanpa `--dry-run`
 4. Setelah kredensial Google baru diisi: `simpkm:migrate-drive --dry-run` lalu tanpa `--dry-run`
 5. File import lama di `storage/app/public/excel` (bisa diunduh publik, berisi data mahasiswa): periksa & hapus di server production
+6. Umumkan ke pengguna: 381 akun berpassword = username akan diminta ganti password saat login berikutnya
 
 
-- [ ] `MAIL_FROM_ADDRESS` + SMTP aktif (email aktivasi gagal tanpa ini)
+- [ ] Email via Amazon SES. `MAIL_MAILER=ses` memakai `MAIL_AWS_ACCESS_KEY_ID`, `MAIL_AWS_SECRET_ACCESS_KEY`, `MAIL_AWS_DEFAULT_REGION` (secret key apa adanya; `MAIL_HOST/PORT/USERNAME/PASSWORD` tidak dipakai). Bila `MAIL_MAILER=smtp` ke `email-smtp.<region>.amazonaws.com`: `MAIL_PASSWORD` = hasil `php artisan simpkm:ses-smtp-password` (bukan secret key mentah)
+- [ ] `MAIL_FROM_ADDRESS` = alamat/domain terverifikasi di SES; akun SES sudah keluar dari **sandbox** (di sandbox hanya bisa kirim ke alamat terverifikasi → email aktivasi mahasiswa gagal)
+- [ ] `php artisan simpkm:mail-check email@tujuan` → semua cek lolos & email uji sampai
+- [ ] `APP_URL` = alamat publik https (logo email, link aktivasi)
 - [ ] `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`
 - [ ] CORS bukan `*`; `TrustProxies` sesuai server
 - [ ] `.env`: hapus key `AWS_*` ganda
 - [ ] Setelah deploy: `php artisan route:cache` ulang (route aktivasi baru)
+- [ ] `php artisan migrate` (enkripsi `password_sim`)
 
 ## Tahap 6 — Rapikan kode & test ✅ 2026-12-17
 
@@ -122,6 +134,12 @@ Urutan deploy hasil Tahap 1–3:
 - [x] Test fitur: upload & job (Storage fake), alur dosen, alur admin, pengajuan usulan baru — total 48 test
 - [x] `laravel/dusk` dihapus (satu-satunya test browser tidak cocok dengan form login: field `email` vs `username`, tidak pernah bisa lolos); import tak terpakai dibersihkan
 - [ ] `scopeLolos` — tunggu Tahap 8 (fitur seleksi internal)
+
+## Tambahan di luar rencana ✅ 2026-12-17
+
+- [x] Redesign tampilan (landing, login, tema dashboard, halaman mahasiswa/dosen, halaman error, panduan) di-commit & push (`8b2064d`)
+- [x] Template email bertema SIMPKM: header logo ITSK + nama sistem, kartu putih, tombol warna primer, footer UPTI ITSK, seluruh teks berbahasa Indonesia (`resources/lang/id.json`, `resources/views/vendor/mail`, tema `simpkm.css`); dicek tampilan desktop & HP
+- [x] `graphify-out/` masuk `.gitignore`
 
 ## Tahap 7 — Upgrade Laravel (proyek tersendiri, SETELAH deploy Tahap 1–6 stabil)
 
@@ -132,7 +150,7 @@ Urutan deploy hasil Tahap 1–3:
 ## Tahap 8 — Pengembangan fitur
 
 - [ ] Seleksi internal ("Lolos"): admin menandai hasil seleksi, kartu dashboard benar, mahasiswa melihat status
-- [ ] Notifikasi email saat proposal di-review / di-ACC
+- [ ] Notifikasi email saat proposal di-review / di-ACC (template email bertema sudah siap, tinggal notifikasinya)
 - [ ] Riwayat versi file proposal & revisi
 
 ---
@@ -150,3 +168,8 @@ Urutan deploy hasil Tahap 1–3:
 | 2026-12-17 | 4 | Dokumen form/BA disatukan & diperbaiki, export/periode/validasi admin, halaman tanpa periode, 2 temuan review keamanan ditutup; 46 test lolos; 5 skema tanpa template |
 | 2026-12-17 | 4 | Path template dibatasi nama skema sederhana + validasi skema/tahun/dosen saat pengajuan (temuan review) |
 | 2026-12-17 | 6 | Nama file disatukan, Dusk dihapus, import dibersihkan, test pengajuan usulan; 48 test lolos |
+| 2026-12-17 | — | Template: hanya yang ada (folder Downloads/template identik) → 5 skema tanpa template tetap tampil pesan |
+| 2026-12-17 | — | Merge `fix/audit-keamanan` → `master` (fast-forward), push; branch dihapus |
+| 2026-12-17 | — | Redesign tampilan di-commit & push; `graphify-out/` di-gitignore |
+| 2026-12-17 | — | Email: teks Indonesia + tema SIMPKM; 49 test lolos; push `1273abf` |
+| 2026-12-17 | — | Amazon SES: kredensial `MAIL_AWS_*` (dulu tertukar dengan kunci S3), `simpkm:ses-smtp-password` (rumus resmi AWS, dites vs skrip Python AWS), `simpkm:mail-check`; 54 test lolos |

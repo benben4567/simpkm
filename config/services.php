@@ -24,10 +24,12 @@ return [
         'token' => env('POSTMARK_TOKEN'),
     ],
 
+    // Kredensial SES terpisah dari AWS_* (dipakai disk S3 cloudhost). Jangan diganti ke AWS_*:
+    // bila kosong, AWS SDK diam-diam memakai AWS_ACCESS_KEY_ID milik S3 dan email gagal.
     'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'key' => env('MAIL_AWS_ACCESS_KEY_ID'),
+        'secret' => env('MAIL_AWS_SECRET_ACCESS_KEY'),
+        'region' => env('MAIL_AWS_DEFAULT_REGION', 'us-east-1'),
     ],
     
     'siakad' => [
