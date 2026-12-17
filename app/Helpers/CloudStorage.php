@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * File proposal & review di S3 (cloudhost). Kolom baru: file_path (key S3) + file_url.
- * Kolom lama `file`: ID Google Drive (sudah tidak bisa diakses) atau key S3 hasil putFileAs lama.
+ * Kolom lama `file`: asal file (ID Google Drive lama, sudah dimigrasi ke file_path 2026-12) atau key S3 hasil putFileAs lama.
  */
 class CloudStorage
 {
@@ -86,7 +86,7 @@ class CloudStorage
 
     /**
      * Response unduh untuk Review/Proposal. Signed URL 10 menit, berlaku untuk objek private maupun public lama.
-     * File lama Google Drive tidak bisa diambil -> kembali dengan pesan.
+     * File yang tidak ada di S3 -> kembali dengan pesan.
      */
     public static function downloadResponse($record)
     {
@@ -98,6 +98,6 @@ class CloudStorage
             return Storage::cloud()->download($record->file, basename($record->file));
         }
 
-        return back()->with('error', 'File tidak tersedia. File lama (Google Drive) belum dipindahkan, silahkan hubungi admin.');
+        return back()->with('error', 'File tidak tersedia. Silahkan hubungi admin.');
     }
 }

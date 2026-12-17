@@ -195,7 +195,7 @@ class ProposalStorageTest extends TestCase
         $this->review(['file_path' => 'simpkm/2026/proposal/a.pdf']);
         $this->review(['file_path' => 'simpkm/2026/review/b.pdf']);
         $this->review(['file' => 'legacy/c.pdf']);
-        $this->review(['file' => '1JPDdriveFolder/driveFileId']); // file lama Google Drive: dilewati tanpa error
+        $this->review(['file' => '1JPDdriveFolder/driveFileId']); // asal file lama (ID Google Drive) yang tidak ada di S3: dilewati tanpa error
 
         $this->actingAs($this->ketua)->delete('/student/usulan/delete', ['id' => $this->proposal->id]);
 
@@ -234,7 +234,7 @@ class ProposalStorageTest extends TestCase
         Storage::disk('s3')->put('acc.pdf', 'isi');
         $this->actingAs($this->ketua)->get('/student/usulan/download/proposal?id=' . $this->proposal->id)->assertOk();
 
-        // file lama Google Drive (tidak ada di S3)
+        // file yang tidak ada di S3
         $this->actingAs($this->ketua)->from('/student/usulan')->get('/student/usulan/download/proposal?id=' . $awal->id)
             ->assertRedirect('/student/usulan')->assertSessionHas('error');
     }

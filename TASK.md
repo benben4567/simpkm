@@ -66,7 +66,7 @@ Temuan data (dicek read-only ke bucket production `data-simpkm` @ is3.cloudhost.
 - [x] Production 2026-12-17: dry-run 483 baris / 438 file Drive unik semua bisa diakses → `--limit=5` dicek unduh → migrasi penuh selesai (file hasil migrasi di `simpkm/<tahun>/<proposal|review>/legacy/`, private)
 - [x] Keputusan 2026-12-17: file lama boleh private asal tetap bisa diakses (signed URL) → perintah `php artisan simpkm:privatize-files [--dry-run]` + test
 - [ ] Production, SETELAH deploy kode signed URL: `simpkm:privatize-files` (kode lama memakai URL publik, jadi jangan sebelum deploy)
-- [ ] Hapus provider Google Drive (`config/app.php`, `nao-pon/flysystem-google-drive`, `google/apiclient`, `LegacyDriveFetcher`, `simpkm:migrate-drive`) — migrasi sudah selesai; juga membuka jalan upgrade Laravel (Tahap 7)
+- [x] 2026-12-17: provider Google Drive, disk `google`, `LegacyDriveFetcher`, `simpkm:migrate-drive` dan paket `nao-pon/flysystem-google-drive` + `google/apiclient` (11 paket) dihapus; `composer audit` 170 → 158 advisory. File di Google Drive tidak disentuh; kolom `file` tetap menyimpan ID Drive asal
 - [~] Queue tetap `sync` (sengaja): upload ≤5 MB, dan dengan sync mahasiswa langsung tahu kalau upload gagal. Pindah ke `database` + worker hanya kalau upload terasa lambat; job sudah siap (`$tries`, `failed()`)
 
 ## Tahap 3 — Password & akun dari admin ✅ 2026-12-17
@@ -144,7 +144,7 @@ Urutan deploy (kode di `master`):
 ## Tahap 7 — Upgrade Laravel (proyek tersendiri, SETELAH deploy Tahap 1–6 stabil)
 
 - [ ] Laravel 8 (EOL, 169 advisory `composer audit`) → 9 → 10 → 11
-- [ ] Ganti/hapus paket penghambat: `fideloper/proxy`, `fruitcake/laravel-cors`, `laravel/legacy-factories`, `facade/ignition`, `fzaninotto/faker`, `nao-pon/flysystem-google-drive`, `league/flysystem-aws-s3-v3 ^1`, `spatie/laravel-backup ^7`, `novay/laravel-word-template`, `laravel-mix 5`
+- [ ] Ganti/hapus paket penghambat: `fideloper/proxy`, `fruitcake/laravel-cors`, `laravel/legacy-factories`, `facade/ignition`, `fzaninotto/faker`, ~~`nao-pon/flysystem-google-drive`~~ (dihapus), `league/flysystem-aws-s3-v3 ^1`, `spatie/laravel-backup ^7`, `novay/laravel-word-template`, `laravel-mix 5`
 - [ ] Naikkan constraint PHP (hapus `^7.3`)
 
 ## Tahap 8 — Pengembangan fitur
@@ -174,3 +174,4 @@ Urutan deploy (kode di `master`):
 | 2026-12-17 | — | Email: teks Indonesia + tema SIMPKM; 49 test lolos; push `1273abf` |
 | 2026-12-17 | — | Amazon SES: kredensial `MAIL_AWS_*` (dulu tertukar dengan kunci S3), `simpkm:ses-smtp-password` (rumus resmi AWS, dites vs skrip Python AWS), `simpkm:mail-check`; 54 test lolos |
 | 2026-12-17 | 5 | Deploy production. `composer install --no-dev` gagal karena pemilik file campur (`upti`/`www`) → `chown -R www:www` + jalankan semua perintah dengan `sudo -u www`. Email SES OK, migrasi Drive → S3 selesai |
+| 2026-12-17 | 2 | Kode & paket Google Drive dihapus setelah migrasi; 55 test lolos; advisory 158 |
