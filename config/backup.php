@@ -163,11 +163,9 @@ return [
             /*
              * The disk names on which the backups will be stored.
              */
-            // local = daftar di halaman admin; s3 = salinan di luar server (bucket private, folder backup-temp/)
-            'disks' => [
-                'local',
-                's3',
-            ],
+            // local = daftar di halaman admin; s3 = salinan di luar server (bucket private, folder backup-temp/).
+            // Tanpa BACKUP_ARCHIVE_PASSWORD, dump tidak terenkripsi → jangan dikirim ke S3.
+            'disks' => env('BACKUP_ARCHIVE_PASSWORD') ? ['local', 's3'] : ['local'],
 
             /*
              * Determines whether to allow backups to continue when some targets fail instead of failing completely.

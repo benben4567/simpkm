@@ -18,6 +18,7 @@ class BackupTest extends TestCase
             'database.connections.backup_test' => ['driver' => 'sqlite', 'database' => $db, 'prefix' => ''],
             'backup.backup.source.databases' => ['backup_test'],
             'backup.backup.password' => 'rahasia',
+            'backup.backup.destination.disks' => ['local', 's3'], // nilai config saat password di-set
         ]);
         Storage::fake('local');
         Storage::fake('s3');
