@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        //
+        // Sesi dikeluarkan karena password diganti: arahkan ke login, bukan halaman 401 kosong.
+        \Illuminate\Session\Middleware\AuthenticateSession::redirectUsing(fn () => route('login'));
     }
 }
