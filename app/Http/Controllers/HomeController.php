@@ -30,13 +30,15 @@ class HomeController extends Controller
         $role = Auth::user()->getRoleNames()->first(); // null bila user tanpa role -> 403 di bawah
 
         if ($role == 'admin') {
-            $proposal = Proposal::count();
-            $lolos = Proposal::lolos()->count();
-            $major = Major::count();
-            $student = Student::count();
             $periods = Period::all();
             $periodeAktif = Period::where('status', 'aktif')->first();
-            return view('pages.admin.index', compact('proposal', 'lolos', 'major', 'student', 'periods', 'periodeAktif'));
+            // Kartu Usulan & Sudah ACC mengikuti periode aktif; tanpa periode aktif = semua tahun.
+            $usulan = Proposal::when($periodeAktif, fn ($q) => $q->where('period_id', $periodeAktif->id));
+            $proposal = (clone $usulan)->count();
+            $acc = $usulan->where('status', 'selesai')->count();
+            $major = Major::count();
+            $student = Student::count();
+            return view('pages.admin.index', compact('proposal', 'acc', 'major', 'student', 'periods', 'periodeAktif'));
         } elseif ($role == 'student') {
             $proposals = Proposal::with(['period', 'pembimbing'])->whereHas('students', function ($q) {
                 $q->where('student_id', '=', Auth::user()->student->id);

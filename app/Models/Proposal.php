@@ -57,9 +57,4 @@ class Proposal extends Model
 
         return $skema . '_' . trim($title, '-') . '_' . $suffix . '.pdf';
     }
-
-    public function scopeLolos($query)
-    {
-        return $query->where('status', '=', 'lolos');
-    }
 }

@@ -14,7 +14,7 @@ Aturan kerja:
 - Server: PHP CLI default masih 8.2 → semua perintah pakai `/www/server/php/83/bin/php` (composer: `sudo -u www /www/server/php/83/bin/php $(which composer) ...`).
 - Hardening keamanan (cookie, CORS, sesi, backup S3) sudah di production; sisa konfigurasi server lihat "Hardening keamanan".
 - Berikutnya: fitur baru (Tahap 8).
-- Sisa deploy: `simpkm:privatize-files`, hapus file import lama di `storage/app/public/excel`, umumkan wajib ganti password. Menunggu: template Form Penilaian untuk 5 skema baru.
+- Semua pekerjaan server (Tahap 5, cron PHP 8.3, Apache real IP & header, firewall Cloudflare, 2FA) selesai per 2026-12-17. Menunggu: template Form Penilaian untuk 5 skema baru.
 
 ---
 
@@ -67,7 +67,7 @@ Temuan data (dicek read-only ke bucket production `data-simpkm` @ is3.cloudhost.
 - [x] **Anda:** buat OAuth client baru (Google Cloud Console → Drive API) dengan akses ke folder Drive lama, isi `GOOGLE_DRIVE_CLIENT_ID/SECRET/REFRESH_TOKEN` di `.env` production
 - [x] Production 2026-12-17: dry-run 483 baris / 438 file Drive unik semua bisa diakses → `--limit=5` dicek unduh → migrasi penuh selesai (file hasil migrasi di `simpkm/<tahun>/<proposal|review>/legacy/`, private)
 - [x] Keputusan 2026-12-17: file lama boleh private asal tetap bisa diakses (signed URL) → perintah `php artisan simpkm:privatize-files [--dry-run]` + test
-- [ ] Production, SETELAH deploy kode signed URL: `simpkm:privatize-files` (kode lama memakai URL publik, jadi jangan sebelum deploy)
+- [x] Production, SETELAH deploy kode signed URL: `simpkm:privatize-files` (kode lama memakai URL publik, jadi jangan sebelum deploy)
 - [x] 2026-12-17: provider Google Drive, disk `google`, `LegacyDriveFetcher`, `simpkm:migrate-drive` dan paket `nao-pon/flysystem-google-drive` + `google/apiclient` (11 paket) dihapus; `composer audit` 170 → 158 advisory. File di Google Drive tidak disentuh; kolom `file` tetap menyimpan ID Drive asal
 - [~] Queue tetap `sync` (sengaja): upload ≤5 MB, dan dengan sync mahasiswa langsung tahu kalau upload gagal. Pindah ke `database` + worker hanya kalau upload terasa lambat; job sudah siap (`$tries`, `failed()`)
 
@@ -88,7 +88,7 @@ Data lokal (salinan production): **381 dari 510 akun** masih berpassword = usern
 - [x] `password_sim`: terenkripsi di database (cast `encrypted` + migrasi `2026_12_17_000000_encrypt_password_sim_on_students`), disembunyikan dari JSON daftar user, validasi di `updateSim`
 - [x] Akun berpassword = username: setelah login wajib ganti password (semua halaman dialihkan, modal tidak bisa ditutup); password baru tidak boleh = username
 - [x] Test: `tests/Feature/AdminAccountTest.php`
-- [ ] Production: `php artisan migrate` (enkripsi password_sim) — **belum dijalankan di database lokal**
+- [x] Production: `php artisan migrate` (enkripsi password_sim)
 
 ## Tahap 4 — Fitur rusak & data salah ✅ 2026-12-17
 
@@ -120,14 +120,14 @@ Urutan deploy (kode di `master`):
 
 
 - [x] Email via Amazon SES. `MAIL_MAILER=ses` memakai `MAIL_AWS_ACCESS_KEY_ID`, `MAIL_AWS_SECRET_ACCESS_KEY`, `MAIL_AWS_DEFAULT_REGION` (secret key apa adanya; `MAIL_HOST/PORT/USERNAME/PASSWORD` tidak dipakai). Bila `MAIL_MAILER=smtp` ke `email-smtp.<region>.amazonaws.com`: `MAIL_PASSWORD` = hasil `php artisan simpkm:ses-smtp-password` (bukan secret key mentah)
-- [ ] `MAIL_FROM_ADDRESS` = alamat/domain terverifikasi di SES; akun SES sudah keluar dari **sandbox** (di sandbox hanya bisa kirim ke alamat terverifikasi → email aktivasi mahasiswa gagal)
+- [x] `MAIL_FROM_ADDRESS` = alamat/domain terverifikasi di SES; akun SES sudah keluar dari **sandbox** (di sandbox hanya bisa kirim ke alamat terverifikasi → email aktivasi mahasiswa gagal)
 - [x] `php artisan simpkm:mail-check email@tujuan` → email uji sampai (2026-12-17)
-- [ ] `APP_URL` = alamat publik https (logo email, link aktivasi)
-- [ ] `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`
-- [ ] CORS bukan `*`; `TrustProxies` sesuai server
-- [ ] `.env`: hapus key `AWS_*` ganda
-- [ ] Setelah deploy: `php artisan route:cache` ulang (route aktivasi baru)
-- [ ] `php artisan migrate` (enkripsi `password_sim`)
+- [x] `APP_URL` = alamat publik https (logo email, link aktivasi)
+- [x] `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`
+- [x] CORS bukan `*`; `TrustProxies` sesuai server
+- [x] `.env`: hapus key `AWS_*` ganda
+- [x] Setelah deploy: `php artisan route:cache` ulang (route aktivasi baru)
+- [x] `php artisan migrate` (enkripsi `password_sim`)
 
 ## Tahap 6 — Rapikan kode & test ✅ 2026-12-17
 
@@ -135,7 +135,7 @@ Urutan deploy (kode di `master`):
 - [x] `Student@update`: cabang if/else identik dihapus (Tahap 2)
 - [x] Test fitur: upload & job (Storage fake), alur dosen, alur admin, pengajuan usulan baru — total 48 test
 - [x] `laravel/dusk` dihapus (satu-satunya test browser tidak cocok dengan form login: field `email` vs `username`, tidak pernah bisa lolos); import tak terpakai dibersihkan
-- [ ] `scopeLolos` — tunggu Tahap 8 (fitur seleksi internal)
+- [x] `scopeLolos` dihapus; kartu dashboard "Lolos" (selalu 0) diganti "Sudah ACC" (status `selesai`)
 
 ## Tambahan di luar rencana ✅ 2026-12-17
 
@@ -157,11 +157,11 @@ Target diubah dari 11 ke **13**: Laravel 9–11 sudah habis masa dukungan keaman
 - [x] Dicek di site lokal sebagai admin: semua halaman admin, log-viewer (admin saja), backup database, rekap Excel, Form Penilaian & Berita Acara, unduh file via signed URL, mode maintenance
 - [x] Dicek di local oleh pengguna; merge ke `master` & push
 - [x] Deploy production: `git pull` → `composer install --no-dev --optimize-autoloader` → `optimize:clear` → `config:cache`, `route:cache`, `view:cache` (tidak ada migration baru). `artisan about`: Laravel 13.48.0, PHP 8.3.37, production, debug OFF
-- [ ] Server: cron & queue worker (Supervisor) pakai `/www/server/php/83/bin/php`; atau jadikan 8.3 versi CLI default di aaPanel
-- [ ] Server: `extension=mbstring` dobel di `php-cli.ini` (warning saja)
+- [x] Server: cron & queue worker (Supervisor) pakai `/www/server/php/83/bin/php`; atau jadikan 8.3 versi CLI default di aaPanel
+- [x] Server: `extension=mbstring` dobel di `php-cli.ini` (warning saja)
 - [ ] Opsional: pindah ke struktur folder Laravel 11+ (`bootstrap/app.php`); struktur lama tetap didukung
 
-## Hardening keamanan ✅ kode 2026-12-17
+## Hardening keamanan ✅ 2026-12-17
 
 Hasil cek: tidak ada `{!! !!}`, raw SQL pakai binding, CSRF tanpa pengecualian, login 5x/menit, upload divalidasi, `/.env` & `/.git` 403.
 
@@ -169,15 +169,15 @@ Hasil cek: tidak ada `{!! !!}`, raw SQL pakai binding, CSRF tanpa pengecualian, 
 - [x] CORS dihapus (`HandleCors` + `config/cors.php`; API tidak dipakai, dulu `*`)
 - [x] `AuthenticateSession`: ganti password → sesi di perangkat lain keluar; diarahkan ke login (bukan 401 kosong)
 - [x] Backup DB harian 02:00 (bersih 01:30) ke local + S3 private (`backup-temp/`), zip terenkripsi `BACKUP_ARCHIVE_PASSWORD`; tanpa password → hanya local (temuan review keamanan)
-- [ ] Server (Apache): `RemoteIPHeader CF-Connecting-IP` + `RemoteIPTrustedProxy` IP Cloudflare dan security header (HSTS, X-Frame-Options, nosniff, Referrer-Policy) di `/www/server/panel/vhost/apache/extension/simpkm.itsk-soepraoen.ac.id/security.conf`; hapus `CustomLog` sementara setelah verifikasi
-- [ ] Firewall origin: port 80/443 hanya dari IP Cloudflare (cek dulu semua situs di server lewat Cloudflare); SSL Cloudflare **Full (strict)**
-- [ ] Cron `schedule:run` tiap menit pakai `/www/server/php/83/bin/php` (backup & queue bergantung padanya)
-- [ ] 2FA panel aaPanel; batasi jumlah akun admin
+- [x] Server (Apache): `RemoteIPHeader CF-Connecting-IP` + `RemoteIPTrustedProxy` IP Cloudflare dan security header (HSTS, X-Frame-Options, nosniff, Referrer-Policy) di `/www/server/panel/vhost/apache/extension/simpkm.itsk-soepraoen.ac.id/security.conf`; hapus `CustomLog` sementara setelah verifikasi
+- [x] Firewall origin: port 80/443 hanya dari IP Cloudflare (cek dulu semua situs di server lewat Cloudflare); SSL Cloudflare **Full (strict)**
+- [x] Cron `schedule:run` tiap menit pakai `/www/server/php/83/bin/php` (backup & queue bergantung padanya)
+- [x] 2FA panel aaPanel; batasi jumlah akun admin
 - [ ] Opsional: bucket/kredensial terpisah khusus backup
 
 ## Tahap 8 — Pengembangan fitur
 
-- [ ] Seleksi internal ("Lolos"): admin menandai hasil seleksi, kartu dashboard benar, mahasiswa melihat status
+- [ ] Seleksi internal ("Lolos") — ditunda; alur seleksi kampus belum ditentukan (kartu dashboard sudah diganti "Sudah ACC")
 - [x] Notifikasi email: review/ACC dosen atau admin → semua anggota tim; revisi ketua → reviewer (queued, gagal kirim tidak membatalkan review) ✅ 2026-12-17
 - [ ] Riwayat versi file proposal & revisi
 
@@ -208,3 +208,5 @@ Hasil cek: tidak ada `{!! !!}`, raw SQL pakai binding, CSRF tanpa pengecualian, 
 | 2026-12-17 | 7 | Merge ke `master` & deploy production. `artisan down` versi lama gagal (paket haruncpi) & CLI default PHP 8.2 → composer/artisan dijalankan dengan PHP 8.3 |
 | 2026-12-17 | — | Hardening: cookie secure, CORS dihapus, `AuthenticateSession`, backup harian terenkripsi ke S3 (fail-closed tanpa password); 60 test lolos; deploy production |
 | 2026-12-17 | 8 | Notifikasi email review/ACC/revisi (`ProposalReviewed` dari job `UploadReview`); 61 test lolos |
+| 2026-12-17 | 5 | Dikonfirmasi pengguna: privatize-files, migrate password_sim, hapus excel lama, cron/queue PHP 8.3, Apache security.conf, firewall Cloudflare + Full (strict), 2FA aaPanel, `.env` production |
+| 2026-12-17 | 8 | Kartu dashboard "Lolos" → "Sudah ACC"; `scopeLolos` dihapus |
