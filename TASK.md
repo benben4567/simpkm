@@ -10,8 +10,9 @@ Aturan kerja:
 ## Status saat ini (2026-12-17)
 
 - Semua perbaikan Tahap 1–4 & 6, redesign tampilan, template email, dan konfigurasi SES sudah di `master` GitHub dan **sudah di-deploy ke production** (2026-12-17). Email SES terkirim; file Google Drive lama sudah dimigrasi ke S3.
-- 54 test lolos (sqlite). Branch kerja `fix/audit-keamanan` sudah di-merge & dihapus.
-- Berikutnya: deploy (Tahap 5) → setelah stabil: upgrade Laravel (Tahap 7) / fitur baru (Tahap 8).
+- **Laravel 13.48 + PHP 8.3.37 sudah di production** (2026-12-17). 56 test lolos (sqlite), `composer audit` 0 advisory.
+- Server: PHP CLI default masih 8.2 → semua perintah pakai `/www/server/php/83/bin/php` (composer: `sudo -u www /www/server/php/83/bin/php $(which composer) ...`).
+- Berikutnya: fitur baru (Tahap 8).
 - Sisa deploy: `simpkm:privatize-files`, hapus file import lama di `storage/app/public/excel`, umumkan wajib ganti password. Menunggu: template Form Penilaian untuk 5 skema baru.
 
 ---
@@ -141,7 +142,7 @@ Urutan deploy (kode di `master`):
 - [x] Template email bertema SIMPKM: header logo ITSK + nama sistem, kartu putih, tombol warna primer, footer UPTI ITSK, seluruh teks berbahasa Indonesia (`resources/lang/id.json`, `resources/views/vendor/mail`, tema `simpkm.css`); dicek tampilan desktop & HP
 - [x] `graphify-out/` masuk `.gitignore`
 
-## Tahap 7 — Upgrade Laravel ✅ kode 2026-12-17 (branch `upgrade/laravel-13`, belum di-deploy)
+## Tahap 7 — Upgrade Laravel ✅ 2026-12-17 (sudah di production)
 
 Target diubah dari 11 ke **13**: Laravel 9–11 sudah habis masa dukungan keamanan dan Composer menolak memasangnya. PHP server 8.3.37 memenuhi syarat Laravel 13 (PHP ^8.3).
 
@@ -153,8 +154,10 @@ Target diubah dari 11 ke **13**: Laravel 9–11 sudah habis masa dukungan keaman
 - [x] `config/backup.php` format v10; notifikasi email backup dimatikan (tujuan default `your@example.com` akan bounce di SES)
 - [x] `phpunit.xml` format PHPUnit 12; 56 test lolos; `composer audit`: **0 advisory** (sebelumnya 158)
 - [x] Dicek di site lokal sebagai admin: semua halaman admin, log-viewer (admin saja), backup database, rekap Excel, Form Penilaian & Berita Acara, unduh file via signed URL, mode maintenance
-- [ ] Deploy ke staging / salinan server, uji alur mahasiswa & dosen dengan akun nyata
-- [ ] Deploy production: `git pull` → `composer install --no-dev --optimize-autoloader` → `php artisan optimize:clear` → `php artisan config:cache && route:cache && view:cache` (tidak ada migration baru)
+- [x] Dicek di local oleh pengguna; merge ke `master` & push
+- [x] Deploy production: `git pull` → `composer install --no-dev --optimize-autoloader` → `optimize:clear` → `config:cache`, `route:cache`, `view:cache` (tidak ada migration baru). `artisan about`: Laravel 13.48.0, PHP 8.3.37, production, debug OFF
+- [ ] Server: cron & queue worker (Supervisor) pakai `/www/server/php/83/bin/php`; atau jadikan 8.3 versi CLI default di aaPanel
+- [ ] Server: `extension=mbstring` dobel di `php-cli.ini` (warning saja)
 - [ ] Opsional: pindah ke struktur folder Laravel 11+ (`bootstrap/app.php`); struktur lama tetap didukung
 
 ## Tahap 8 — Pengembangan fitur
@@ -187,3 +190,4 @@ Target diubah dari 11 ke **13**: Laravel 9–11 sudah habis masa dukungan keaman
 | 2026-12-17 | 2 | Kode & paket Google Drive dihapus setelah migrasi; 55 test lolos; advisory 158 |
 | 2026-12-17 | — | Hotfix: log-viewer bisa dibuka tanpa login → gate `viewLogViewer` (admin aktif) |
 | 2026-12-17 | 7 | Upgrade Laravel 8 → 13 di branch `upgrade/laravel-13`: 56 test lolos, audit 0 advisory, cek manual admin OK |
+| 2026-12-17 | 7 | Merge ke `master` & deploy production. `artisan down` versi lama gagal (paket haruncpi) & CLI default PHP 8.2 → composer/artisan dijalankan dengan PHP 8.3 |
