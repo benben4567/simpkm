@@ -238,4 +238,44 @@ class ProposalStorageTest extends TestCase
         $this->actingAs($this->ketua)->from('/student/usulan')->get('/student/usulan/download/proposal?id=' . $awal->id)
             ->assertRedirect('/student/usulan')->assertSessionHas('error');
     }
+
+    public function test_notifikasi_email_review_acc_dan_revisi()
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $t = $this->dosen->teacher()->create(['nidn' => 'd1', 'nama' => 'Dosen', 'major_id' => $this->ketua->student->major_id]);
+        $this->proposal->teachers()->attach($t->id, ['jabatan' => 'reviewer']);
+        $anggota = $this->user('1002', 'student');
+        $anggota->student()->create(['nim' => '1002', 'nama' => 'Anggota', 'major_id' => $this->ketua->student->major_id]);
+        $this->proposal->students()->attach($anggota->student->id, ['jabatan' => 'Anggota']);
+        $pending = $this->user('1003', 'student');
+        $pending->update(['status' => 'nonaktif']);
+        $pending->student()->create(['nim' => '1003', 'nama' => 'Pending', 'major_id' => $this->ketua->student->major_id]);
+        $this->proposal->students()->attach($pending->student->id, ['jabatan' => 'Anggota']);
+
+        $sent = fn ($user, $event) => \Illuminate\Support\Facades\Notification::assertSentTo($user, \App\Notifications\ProposalReviewed::class,
+            fn ($n) => $n->event === $event && $n->proposal->is($this->proposal));
+
+        $this->actingAs($this->dosen)->postJson('/teacher/review', [
+            'id_proposal' => $this->proposal->id, 'deskripsi' => 'perbaiki bab 2', 'file' => $this->pdf(),
+        ])->assertStatus(202);
+        $sent($this->ketua, 'review');
+        $sent($anggota, 'review');
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($pending, \App\Notifications\ProposalReviewed::class);
+
+        $this->actingAs($this->ketua)->postJson('/student/usulan/review', [
+            'id-proposal' => $this->proposal->id, 'file' => $this->pdf(),
+        ])->assertStatus(201);
+        $sent($this->dosen, 'revisi');
+
+        $this->actingAs($this->admin)->postJson('/admin/usulan/review-acc', [
+            'id-proposal' => $this->proposal->id, 'file' => $this->pdf(),
+        ])->assertStatus(201);
+        $sent($this->ketua, 'acc');
+
+        $mail = (new \App\Notifications\ProposalReviewed($this->proposal, 'review', 'perbaiki bab 2'))->toMail($this->ketua);
+        $this->assertSame('Proposal Anda mendapat review', $mail->subject);
+        $this->assertStringContainsString('/student/usulan/review/' . $this->proposal->id, $mail->actionUrl);
+        $this->assertStringContainsString('/teacher/review/show/' . $this->proposal->id,
+            (new \App\Notifications\ProposalReviewed($this->proposal, 'revisi'))->toMail($this->dosen)->actionUrl);
+    }
 }

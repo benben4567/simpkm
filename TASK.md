@@ -10,7 +10,7 @@ Aturan kerja:
 ## Status saat ini (2026-12-17)
 
 - Semua perbaikan Tahap 1–4 & 6, redesign tampilan, template email, dan konfigurasi SES sudah di `master` GitHub dan **sudah di-deploy ke production** (2026-12-17). Email SES terkirim; file Google Drive lama sudah dimigrasi ke S3.
-- **Laravel 13.48 + PHP 8.3.37 sudah di production** (2026-12-17). 60 test lolos (sqlite), `composer audit` 0 advisory.
+- **Laravel 13.48 + PHP 8.3.37 sudah di production** (2026-12-17). 61 test lolos (sqlite), `composer audit` 0 advisory.
 - Server: PHP CLI default masih 8.2 → semua perintah pakai `/www/server/php/83/bin/php` (composer: `sudo -u www /www/server/php/83/bin/php $(which composer) ...`).
 - Hardening keamanan (cookie, CORS, sesi, backup S3) sudah di production; sisa konfigurasi server lihat "Hardening keamanan".
 - Berikutnya: fitur baru (Tahap 8).
@@ -178,7 +178,7 @@ Hasil cek: tidak ada `{!! !!}`, raw SQL pakai binding, CSRF tanpa pengecualian, 
 ## Tahap 8 — Pengembangan fitur
 
 - [ ] Seleksi internal ("Lolos"): admin menandai hasil seleksi, kartu dashboard benar, mahasiswa melihat status
-- [ ] Notifikasi email saat proposal di-review / di-ACC (template email bertema sudah siap, tinggal notifikasinya)
+- [x] Notifikasi email: review/ACC dosen atau admin → semua anggota tim; revisi ketua → reviewer (queued, gagal kirim tidak membatalkan review) ✅ 2026-12-17
 - [ ] Riwayat versi file proposal & revisi
 
 ---
@@ -207,3 +207,4 @@ Hasil cek: tidak ada `{!! !!}`, raw SQL pakai binding, CSRF tanpa pengecualian, 
 | 2026-12-17 | 7 | Upgrade Laravel 8 → 13 di branch `upgrade/laravel-13`: 56 test lolos, audit 0 advisory, cek manual admin OK |
 | 2026-12-17 | 7 | Merge ke `master` & deploy production. `artisan down` versi lama gagal (paket haruncpi) & CLI default PHP 8.2 → composer/artisan dijalankan dengan PHP 8.3 |
 | 2026-12-17 | — | Hardening: cookie secure, CORS dihapus, `AuthenticateSession`, backup harian terenkripsi ke S3 (fail-closed tanpa password); 60 test lolos; deploy production |
+| 2026-12-17 | 8 | Notifikasi email review/ACC/revisi (`ProposalReviewed` dari job `UploadReview`); 61 test lolos |

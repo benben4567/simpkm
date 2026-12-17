@@ -4,12 +4,14 @@ namespace App\Jobs;
 
 use App\Helpers\CloudStorage;
 use App\Models\Proposal;
+use App\Notifications\ProposalReviewed;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 class UploadReview implements ShouldQueue
 {
@@ -69,8 +71,25 @@ class UploadReview implements ShouldQueue
             ]);
         }
 
+        $this->notify($proposal);
+
         Log::info('Review uploaded successfully', ['proposal_id' => $this->id_proposal, 'review_id' => $review->id]);
         @unlink($this->tempPath);
+    }
+
+    // Revisi mahasiswa → reviewer; review/ACC dosen atau admin → semua anggota tim.
+    // Gagal kirim hanya dicatat: review sudah tersimpan dan tidak boleh diulang oleh retry job.
+    private function notify(Proposal $proposal)
+    {
+        try {
+            $student = $this->user['roles'] === 'student';
+            $users = ($student ? $proposal->reviewer : $proposal->students)->map->user
+                ->filter(fn ($u) => $u && $u->email && $u->status === 'aktif');
+            $event = $student ? 'revisi' : ($this->acc == 1 ? 'acc' : 'review');
+            Notification::send($users, new ProposalReviewed($proposal, $event, $this->deskripsi));
+        } catch (\Throwable $e) {
+            Log::warning('Notifikasi review gagal: ' . $e->getMessage(), ['proposal_id' => $proposal->id]);
+        }
     }
 
     // Dipanggil setelah percobaan terakhir gagal (queue sync: langsung, lalu error diteruskan ke request).
