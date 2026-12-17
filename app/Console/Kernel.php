@@ -28,6 +28,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('queue:work --stop-when-empty')
               ->everyMinute()
               ->withoutOverlapping();
+
+        // Backup database harian (local + S3), lalu hapus backup lama sesuai config/backup.php "cleanup".
+        $schedule->command('backup:clean --disable-notifications')->dailyAt('01:30');
+        $schedule->command('backup:run --only-db --disable-notifications')->dailyAt('02:00');
     }
 
     /**

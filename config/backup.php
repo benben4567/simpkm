@@ -163,14 +163,16 @@ return [
             /*
              * The disk names on which the backups will be stored.
              */
+            // local = daftar di halaman admin; s3 = salinan di luar server (bucket private, folder backup-temp/)
             'disks' => [
                 'local',
+                's3',
             ],
 
             /*
              * Determines whether to allow backups to continue when some targets fail instead of failing completely.
              */
-            'continue_on_failure' => false,
+            'continue_on_failure' => true, // S3 gagal → backup lokal tetap tersimpan
         ],
 
         /*
