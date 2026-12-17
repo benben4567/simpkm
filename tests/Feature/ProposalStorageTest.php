@@ -277,5 +277,13 @@ class ProposalStorageTest extends TestCase
         $this->assertStringContainsString('/student/usulan/review/' . $this->proposal->id, $mail->actionUrl);
         $this->assertStringContainsString('/teacher/review/show/' . $this->proposal->id,
             (new \App\Notifications\ProposalReviewed($this->proposal, 'revisi'))->toMail($this->dosen)->actionUrl);
+        // Teks pengguna tidak boleh jadi link/gambar di email.
+        $this->proposal->judul = 'Judul [klik](https://evil.test) **tebal**';
+        $html = (string) (new \App\Notifications\ProposalReviewed($this->proposal, 'review', '![x](https://evil.test/a.png) _miring_'))
+            ->toMail($this->ketua)->render();
+        $this->assertStringNotContainsString('evil.test"', $html);
+        $this->assertStringNotContainsString('<img src="https://evil', $html);
+        $this->assertStringNotContainsString('<strong>tebal', $html);
+        $this->assertStringContainsString('[klik](https://evil.test)', $html);
     }
 }

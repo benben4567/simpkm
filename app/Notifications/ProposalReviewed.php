@@ -27,7 +27,7 @@ class ProposalReviewed extends Notification implements ShouldQueue
     public function toMail($notifiable)
     {
         $p = $this->proposal;
-        $judul = "\"{$p->judul}\" ({$p->skema})";
+        $judul = '"' . self::plain($p->judul) . '" (' . self::plain($p->skema) . ')';
 
         [$subject, $line, $button, $url] = match ($this->event) {
             'acc' => ['Proposal Anda sudah di-ACC',
@@ -43,9 +43,15 @@ class ProposalReviewed extends Notification implements ShouldQueue
 
         $mail = (new MailMessage)->subject($subject)->greeting('Hai, ' . $notifiable->name . '!')->line($line);
         if ($this->catatan) {
-            $mail->line('Catatan: ' . Str::limit(strip_tags($this->catatan), 300));
+            $mail->line('Catatan: ' . self::plain(Str::limit(strip_tags($this->catatan), 300)));
         }
 
         return $mail->action($button, $url);
+    }
+
+    // Teks dari pengguna (judul, catatan) jangan diproses sebagai Markdown: cegah link/gambar palsu di email resmi.
+    private static function plain(?string $text): string
+    {
+        return preg_replace('/([\\\\`*_{}\[\]()#+\-.!|<>~])/', '\\\\$1', (string) $text);
     }
 }
