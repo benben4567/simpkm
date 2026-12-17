@@ -141,11 +141,21 @@ Urutan deploy (kode di `master`):
 - [x] Template email bertema SIMPKM: header logo ITSK + nama sistem, kartu putih, tombol warna primer, footer UPTI ITSK, seluruh teks berbahasa Indonesia (`resources/lang/id.json`, `resources/views/vendor/mail`, tema `simpkm.css`); dicek tampilan desktop & HP
 - [x] `graphify-out/` masuk `.gitignore`
 
-## Tahap 7 — Upgrade Laravel (proyek tersendiri, SETELAH deploy Tahap 1–6 stabil)
+## Tahap 7 — Upgrade Laravel ✅ kode 2026-12-17 (branch `upgrade/laravel-13`, belum di-deploy)
 
-- [ ] Laravel 8 (EOL, 169 advisory `composer audit`) → 9 → 10 → 11
-- [ ] Ganti/hapus paket penghambat: `fideloper/proxy`, `fruitcake/laravel-cors`, `laravel/legacy-factories`, `facade/ignition`, `fzaninotto/faker`, ~~`nao-pon/flysystem-google-drive`~~ (dihapus), `league/flysystem-aws-s3-v3 ^1`, `spatie/laravel-backup ^7`, `novay/laravel-word-template`, `laravel-mix 5`
-- [ ] Naikkan constraint PHP (hapus `^7.3`)
+Target diubah dari 11 ke **13**: Laravel 9–11 sudah habis masa dukungan keamanan dan Composer menolak memasangnya. PHP server 8.3.37 memenuhi syarat Laravel 13 (PHP ^8.3).
+
+- [x] Paket tak terpakai dihapus: `codedge/laravel-fpdf`, `novay/laravel-word-template`, `laravel/legacy-factories`, `fzaninotto/faker`, `wulfheart/pretty_routes`; `haruncpi/laravel-maintenance` diganti bawaan `php artisan down --secret=...`
+- [x] laravel/framework 8.83 → 13.48; laravel/ui 4.6, tinker 3, flysystem-aws-s3-v3 3, laravel-permission 8, maatwebsite/excel 4, laravel-backup 10, log-viewer 3.24, phpunit 12, collision 8, spatie/laravel-ignition
+- [x] `fideloper/proxy` & `fruitcake/laravel-cors` → TrustProxies / HandleCors bawaan framework
+- [x] Migration permission: kolom pivot dari config (properti statis dihapus di laravel-permission v6)
+- [x] Excel 4: return type di import/export
+- [x] `config/backup.php` format v10; notifikasi email backup dimatikan (tujuan default `your@example.com` akan bounce di SES)
+- [x] `phpunit.xml` format PHPUnit 12; 56 test lolos; `composer audit`: **0 advisory** (sebelumnya 158)
+- [x] Dicek di site lokal sebagai admin: semua halaman admin, log-viewer (admin saja), backup database, rekap Excel, Form Penilaian & Berita Acara, unduh file via signed URL, mode maintenance
+- [ ] Deploy ke staging / salinan server, uji alur mahasiswa & dosen dengan akun nyata
+- [ ] Deploy production: `git pull` → `composer install --no-dev --optimize-autoloader` → `php artisan optimize:clear` → `php artisan config:cache && route:cache && view:cache` (tidak ada migration baru)
+- [ ] Opsional: pindah ke struktur folder Laravel 11+ (`bootstrap/app.php`); struktur lama tetap didukung
 
 ## Tahap 8 — Pengembangan fitur
 
@@ -175,3 +185,5 @@ Urutan deploy (kode di `master`):
 | 2026-12-17 | — | Amazon SES: kredensial `MAIL_AWS_*` (dulu tertukar dengan kunci S3), `simpkm:ses-smtp-password` (rumus resmi AWS, dites vs skrip Python AWS), `simpkm:mail-check`; 54 test lolos |
 | 2026-12-17 | 5 | Deploy production. `composer install --no-dev` gagal karena pemilik file campur (`upti`/`www`) → `chown -R www:www` + jalankan semua perintah dengan `sudo -u www`. Email SES OK, migrasi Drive → S3 selesai |
 | 2026-12-17 | 2 | Kode & paket Google Drive dihapus setelah migrasi; 55 test lolos; advisory 158 |
+| 2026-12-17 | — | Hotfix: log-viewer bisa dibuka tanpa login → gate `viewLogViewer` (admin aktif) |
+| 2026-12-17 | 7 | Upgrade Laravel 8 → 13 di branch `upgrade/laravel-13`: 56 test lolos, audit 0 advisory, cek manual admin OK |
